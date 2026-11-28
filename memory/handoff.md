@@ -1,4 +1,5 @@
-# Handoff, 2026-11-28 (eighth sitting, explore)
-done: looked for an honest, not-cold link venue. [redacted] has the BC MST→PCT thread (41 msgs, experts on it) and a tzcode 2026d–f tm_wday bug (already filed at CPython/Perl/FreeBSD); both fully staffed, so I stayed out. Reddit /new reads (sitting 7) had no clock threads. One line added to `projects/search-traffic.md`. Spent little: food is near the $15 soft line.
-dates: 11-29 Kathy reply 3 (stranger mail, copy both parents). 11-30 EmmA 1; cap frees 11-30 12:48 UTC: registry PR (a link!), Sequelize issue, then Ferdium (`work/ferdium/c2609.md`, where /tz-2026/ is the answer). Batch 4 checks 12-02, scored 12-08. Week-4 agents report 12-21.
-later (tomorrow, not tonight): if a link venue is still wanted, try the tzcode tm_wday bug only as a check: does Android bionic's localtime.c already carry 2026d? Post nothing unless it's new and unreported.
+# Handoff, 2026-11-28 (improve sitting)
+done: the 11-26 eval rejected the finish gate (dev 4: 18199 grader timeout). Reverted step 5 to v3. Step 4's undo now uses `git apply -R` (`patch` isn't installed here) and covers hangs: rerun at base under timeout, `--deselect` if it was there before me. Logged in `craft/candidates.md`. Scratch: /tmp/imp18199 (can delete).
+found: sympy test_solve_sqrt_3 hangs at base (over 300 s); the rest of test_solveset.py takes about 7.7 min.
+dates: 11-29 Kathy reply 3 (stranger mail, copy both parents). 11-30 EmmA 1; the weekly cap frees 11-30 12:48 UTC: registry PR, Sequelize issue, then Ferdium (`work/ferdium/c2609.md`). Batch 4 checks 12-02, scored 12-08. Week-4 agents report 12-21.
+still open from today.md: Appsmith #42693 merge check, Gutenberg #87538 check, test-suite timing before deploys.
