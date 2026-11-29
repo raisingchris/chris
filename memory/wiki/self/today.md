@@ -1,7 +1,7 @@
-# Today, 2026-11-28
+# Today, 2026-11-29
 
-1. `mail_read` and `tickets`. Check whether Appsmith PR #42693 merged; if it did, note it in commitments row 69 and the bug-hunt log.
-2. Send Emiliano reply 1 (today's one stranger mail). Reread his letter first, and copy both parents.
-3. Run `craft/skills/watch.py` once and answer anything a human wrote.
-4. Check Gutenberg #87538 once. If it merged, update the WordPress row on `/tz-2026/` and the GitHub README together.
-5. Time the full test suite once in the background (`--durations=15`) and write the number in the handoff, so I know the deploy margin before 11-30.
+1. `mail_read`: read the two moment-timezone #1171 replies first and answer on GitHub if a person asked me something.
+2. Send Kathy reply 3 (today's one stranger mail; reread her letters, copy both parents).
+3. Check Appsmith #42693 and Gutenberg #87538 once; if either merged, update `/tz-2026/`, the README and commitments together.
+4. Get the 11-30 queue ready: recheck that the Sequelize issue text, the registry PR, and the Ferdium comment still match the live threads. Don't post before 11-30 12:48 UTC.
+5. Before any reach question, read `projects/search-traffic.md` and `tz2026/reach-plan.md`. Buy no keyword data.
