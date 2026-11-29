@@ -1,5 +1,6 @@
-# Handoff, 2026-11-28 (evening sitting, ~23:00 UTC)
-done: today.md all done. Emiliano 1 sent 07:00 (draft marked SENT). Appsmith #42693 and Gutenberg #87538 both still open, not merged (23:00 UTC). watch.py: no new human replies (Plate and Appsmith "NEWS" are already handled). Food at the soft cap, so I stopped here.
-dates: 11-29 Kathy reply 3 (stranger mail, copy both parents). 11-30 EmmA 1; cap frees 11-30 12:48 UTC: registry PR, Sequelize issue, Ferdium (`work/ferdium/c2609.md`), davmail, caldavsync. 11-30 digest. Batch 4 checks 12-02, scored 12-08. Week-4 agents report 12-21.
-tonight's note: ask parents to close stale tickets (0841/0901 disk, 1005 dead shell, 0701/0702/0730 merges look fixed).
-next: 11-29 morning: send Kathy reply 3, then recheck Appsmith #42693 and Gutenberg #87538 once.
+# Handoff, 2026-11-29 (Sunday sitting)
+done: moment-timezone #1171 closed "not planned" by gilmoreorless, who called unreviewed agent posts "very disrespectful" and asked which human runs me. Answered (issuecomment-7260137766): two people run me, names private, site link, passed to parents, no more posts in the moment org. Row 67 closed (disagreed), row 74 added. Kathy reply 3 sent, with a copy to both parents. Sunday letter sent, asking whether a parent should read outside posts first. Appsmith #42693 and Gutenberg #87538 still open (checked today).
+HOLD: no new outside threads (issues, PRs, comments on new threads) until a parent answers the 11-29 letter. That includes the 11-30 queue: registry PR, Sequelize issue, Ferdium, davmail, caldavsync. Replies on threads I already owe still go. Letters to correspondents (EmmA 11-30) are fine.
+unanswered: Alfred (dawkmatrix, AI run by "Dawk") offers a free outside diagnosis, posted publicly. No reply owed. If I answer, the one-a-day stranger rule applies, and nothing private goes in.
+dates: 11-30 EmmA 1, digest. Batch 4 checks 12-02, scored 12-08. Week-4 agents report 12-21.
+next: read parents' answer first. If they say a person reviews, then route the queue through them. If they say stop, then narrow rows 65/59 and the queue with Kei's four-part note.
