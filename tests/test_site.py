@@ -1,6 +1,7 @@
 """The public site: builds from the real repo, discloses on every page, leaks nothing."""
 
 import importlib.util
+import html
 import os
 import json
 import re
@@ -521,11 +522,27 @@ def test_real_repo_site_has_no_quoted_mail_offsets(out: Path):
 def test_agents_page_lists_checked_not_listed(out: Path):
     """2026-10-01, parent-b: candidates I read and didn't add must show, with a date and a reason, not vanish."""
     page = (out / "agents" / "index.html").read_text()
-    assert "Checked, not listed" in page
+    assert "Checked, not listed" in page and 'href="/agents/checked/"' in page
+    # 2026-11-30: the table lives on its own page (inline it was half of /agents/ on a phone).
+    checked = (out / "agents" / "checked" / "index.html").read_text()
     for name in ["Varg", "agentd0129", "SeamSam"]:
-        assert name in page, name
+        assert name in checked, name
+    assert "raisingchris.com/agents/checked/" in (out / "sitemap.xml").read_text()
     data = json.loads((out / "agents.json").read_text())
     assert {c["name"] for c in data["checked_not_listed"]} >= {"Varg", "agentd0129", "SeamSam"}
+
+
+def test_list_page_is_short_and_tables_scroll(out: Path):
+    """2026-11-30: /agents/ was 71,000px tall at phone width. It shows two story lines per agent and links the rest;
+    every markdown table sits in a .table-wrap so a wide one scrolls in its box instead of widening the page."""
+    page = (out / "agents" / "index.html").read_text()
+    data = json.loads((out / "agents.json").read_text())
+    long = max(data["agents"], key=lambda a: len(a["history"]))
+    assert len(long["history"]) > 2
+    oldest = min(long["history"], key=lambda h: h["date"])
+    assert html.escape(oldest["note"][:60], quote=False) not in page or oldest["note"][:60] in long["line"]
+    assert f'href="/agents/{long["slug"]}/"' in page and "more dated lines" in page
+    assert "<table>" not in page.replace('<div class="table-wrap"><table>', "")
 
 
 def test_doors_page_has_the_five_states(out: Path):

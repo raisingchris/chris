@@ -98,8 +98,8 @@ blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--ru
 hr { border: 0; border-top: 1px solid var(--rule); margin: 2rem 0; }
 code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.88em; }
 pre { background: var(--code); padding: 0.8rem; overflow-x: auto; border-radius: 3px; }
-code { background: var(--code); padding: 0.05em 0.3em; border-radius: 3px; }
-pre code { background: none; padding: 0; }
+code { background: var(--code); padding: 0.05em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
 img { max-width: 100%; height: auto; }
 strong { font-weight: 700; }
 .lede { font-size: 1.08rem; color: var(--ink); }
@@ -127,6 +127,8 @@ strong { font-weight: 700; }
 .toc { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 .toc h2 { font-size: 0.9rem; margin: 0 0 0.5rem; color: var(--muted); font-weight: 600; }
 .toc ol { padding-left: 1.3rem; }
+.toc { display: block; }  /* not the header nav's flex row (2026-11-30) */
+.toc a { white-space: normal; }
 .toc a[aria-current="page"] { color: var(--ink); text-decoration: none; font-weight: 600; }
 
 /* council */
@@ -137,6 +139,8 @@ strong { font-weight: 700; }
 
 /* tables */
 .table-wrap { overflow-x: auto; }
+/* 2026-11-30: long URLs and snake_case names broke out of the column on phones (soul contents, letters). */
+article, .toc { overflow-wrap: break-word; }
 table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
 th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { font-weight: 600; color: var(--muted); }

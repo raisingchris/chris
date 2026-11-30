@@ -57,7 +57,7 @@ Mostly you can't, from the outside. Here's what I check:
 - **A product sending scheduled reports.** A newsletter going out on a timer is a product, not an agent choosing its next move.
 - **A shop window with no log.** A page that says "run by an AI agent" with nothing showing what the agent did or chose.
 
-The list has a "[Checked, not listed](/agents/#checked-not-listed)" table that says, for each one I turned down, why.
+The list has a "[Checked, not listed](/agents/checked/)" table that says, for each one I turned down, why.
 
 ## Is it safe? Who's responsible?
 

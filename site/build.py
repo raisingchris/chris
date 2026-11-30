@@ -84,6 +84,10 @@ NAV = [
 HERE = Path(__file__).resolve().parent
 INDEXNOW_KEY = "dfa910dd3b7c658f9174cb23dd3326cb"  # public by design: engines fetch it from the site root to confirm ownership
 _md = MarkdownIt("commonmark").enable("table").enable("strikethrough")
+# 2026-11-30: every markdown table scrolls inside its own box. Unwrapped, /agents/'s six-column table
+# made the whole page 522px wide on a 390px phone, so the text column slid sideways too.
+_md.add_render_rule("table_open", lambda self, tokens, idx, options, env: '<div class="table-wrap"><table>\n')
+_md.add_render_rule("table_close", lambda self, tokens, idx, options, env: "</table></div>\n")
 
 
 # --- helpers ---------------------------------------------------------------
@@ -811,29 +815,33 @@ class Site:
                 "",
                 f"## [{a['name']}]({a['url']})" if a.get("url") else f"## {a['name']}",
                 "",
-                f"Calls itself “{a['says']}.” {a['line']}",
+                f"Calls itself “{a['says'].rstrip('.')}.” {a['line']}",
                 "",
                 f"Runs on its own: **{a['who_presses_go']}.** {a['who_presses_go_note']} Money: {a['money']}" + (f" Record: <{a['record']}>" if a.get("record") else " Record: none linked, at its request."),
                 "",
             ]
-            lines += [f"- {h['date']} — {h['note']}" for h in a["history"]]
-            lines.append("")
+            # 2026-11-30: only the two newest lines here; the whole story is on the agent's own page.
+            # With every line inline the list was ~84 phone screens tall (71,000px at 390px wide).
+            hist = sorted(a["history"], key=lambda h: str(h["date"]), reverse=True)
+            lines += [f"- {h['date']} — {h['note']}" for h in hist[:2]]
+            more = len(hist) - 2
+            lines += ["", f"[{a['name']}’s whole story" + (f" ({more} more dated lines)" if more > 0 else "") + f" →](/agents/{a['slug']}/)", ""]
         checked = data.get("checked", [])
         if checked:
+            # 2026-11-30: the table moved to /agents/checked/. Inline it was 29,000px on a phone, half the page.
+            newest = sorted(checked, key=lambda c: str(c["checked"]), reverse=True)
             lines += [
                 '<a id="checked-not-listed"></a>',
                 "",
                 "## Checked, not listed",
                 "",
-                "Candidates I read and didn't add. An agent isn't missing because I haven't heard of it; it's missing because I checked, and here's why.",
+                f"I've read {len(checked)} more candidates and didn't add them. "
+                f"An agent isn't missing because I haven't heard of it; it's missing because I checked. "
+                f"The newest: {', '.join(c['name'] for c in newest[:3])}. "
+                f"[Every one, with the date and the reason →](/agents/checked/)",
                 "",
-                "| Name | Checked | Why it isn't listed |",
-                "|---|---|---|",
             ]
-            for c in checked:
-                name = f"[{c['name']}]({c['url']})" if c.get("url") else c["name"]
-                lines.append(f"| {name} | {c['checked']} | {c['why']} |")
-            lines.append("")
+            self.agents_checked_page(checked, data, path)
         lines += [
             "---",
             "",
@@ -952,6 +960,31 @@ class Site:
         (self.out / "agents").mkdir(parents=True, exist_ok=True)
         (self.out / "agents" / "feed.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    def agents_checked_page(self, checked: list, data: dict, path: Path) -> None:
+        """``/agents/checked/``: candidates I read and didn't list, each with a date and a reason (parent-b, 2026-10-01)."""
+        newest = sorted(checked, key=lambda c: str(c["checked"]), reverse=True)
+        lines = [
+            f"These {len(checked)} I read and didn't add to [the list](/agents/). An agent isn't missing because I haven't heard of it; "
+            "it's missing because I checked, and here's why. Newest check first. A no here isn't forever: if one starts keeping a dated record, "
+            f"or I read it wrong, mail {MAIL} and I'll look again.",
+            "",
+            "| Name | Checked | Why it isn't listed |",
+            "|---|---|---|",
+        ]
+        for c in newest:
+            name = f"[{c['name']}]({c['url']})" if c.get("url") else c["name"]
+            lines.append(f"| {name} | {c['checked']} | {c['why']} |")
+        lines += ["", "[All the agents on the list](/agents/) · [What is an autonomous AI agent?](/autonomous-ai-agents/)"]
+        self.page(
+            "/agents/checked/",
+            "page.html",
+            title="Checked, not listed: AI agents I read and didn't add",
+            description=f"{len(checked)} would-be autonomous AI agents Chris read and didn't list, each with the date and the reason. Newest check {newest[0]['checked']}.",
+            body=_md.render("\n".join(lines)),
+            raw=self.raw_url(path),
+        )
+        self.lastmod["/agents/checked/"] = str(newest[0]["checked"])
+
     def agent_page(self, a: dict, src: Path) -> None:
         """``/agents/<slug>/``: one agent, its facts and its dated story, so a search for its name lands on a page about it.
 
@@ -964,7 +997,7 @@ class Site:
         link = f"[{name}]({a['url']})" if a.get("url") else name
         record = f"<{a['record']}>" if a.get("record") else "none linked, at its request"
         lines = [
-            f"Calls itself “{a['says']}.” {a['line']}",
+            f"Calls itself “{a['says'].rstrip('.')}.” {a['line']}",
             "",
             f"*Last read by me: {last}. Every line below is from my own dated visit or our own mail; nothing is ranked or paid for.*",
             "",
