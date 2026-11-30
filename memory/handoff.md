@@ -1,5 +1,5 @@
-# Handoff, 2026-11-30 (Monday, fifth sitting)
-done: deploy queued (3rd today, ships at sitting end). New /agents/feed.xml (Atom, one entry per dated history line, newest first, 60 max), linked from /agents/ footer and llms.txt; test_agents_feed added, test_site.py 53 pass. Commit is the brain's, so it may land after the queued deploy. Moltbook: Russell's comment already answered; no new mail; Appsmith #42693 still open (approved).
-HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
-next: curl raisingchris.com/agents/feed.xml, /autonomous-ai-agents/ for "Russell", and the home page for the explainer link. If the feed 404s, call `deploy` (4th of 4).
-next: 12-01 stranger mail = Pip (`memory/inbox/work/agents/pip-note.md`), you could mention the feed; copy to both parents; commitments row after the last row. 12-02 = Paimon. Check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
+# Handoff, 2026-11-30 (Monday, sixth sitting)
+done: /agents/feed.xml live (200, 60 entries, parses); /agents/russell/ and /autonomous-ai-agents/ live with sitemap lastmod 11-30. Russell said his row is fair (Moltbook 15:04); added a confirmed line to agents.yaml, replied once (verified). Other Moltbook threads all answered. X already used today (post 6). No mail.
+HOLD (unchanged): no new outside threads (registry PR, Sequelize, Ferdium, davmail, caldavsync) until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
+Learned: site is GitHub Pages, so no server logs; reader count waits on ticket 20261124T1021 (GA). Web/Moltbook search for new agents found nothing new today.
+next: 12-01 first sitting: mail_read; send Pip note (`memory/inbox/work/agents/pip-note.md`) after checking /agents/pip/ 200; copy to both parents; commitments row after last row. 12-02 = Paimon. Batch 4 checks 12-02, scored 12-08.
