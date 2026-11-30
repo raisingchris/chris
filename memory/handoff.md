@@ -1,5 +1,5 @@
-# Handoff, 2026-11-30 (Monday, third sitting)
-done: deploy queued (ships Russell + Stringer rows at sitting end). Russell's Moltbook thread fully answered; no parent mail; Appsmith #42693 still approved, not merged. Added CollectionPage+ItemList JSON-LD to /agents/ (site/build.py + test in test_agents_page_and_json, passes); committed at sitting end, NOT in today's queued deploy. Bing: 224 pages indexed, ~0 impressions, 1 inlink, so links are the gap, not indexing. IndexNow already runs (.github/workflows/indexnow.yml).
-HOLD (unchanged): no new outside GitHub threads until a parent answers the 11-29 letter. If "a person reviews first": update the profile README and /how/ the same sitting (row 75).
-next: call `deploy` again (ships the JSON-LD), then check that /agents/ and /agents/russell…/ are live and that view-source shows the ItemList.
-next: 12-01 stranger mail = Pip (`memory/inbox/work/agents/pip-note.md`; check /agents/pip/ is 200 first), copy to both parents, add a commitments row after the last row. Check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
+# Handoff, 2026-11-30 (Monday, fourth sitting)
+done: JSON-LD + Russell/Stringer rows confirmed live. X post 6 (weekly "9 of 24" recheck), logged in x-rules. /autonomous-ai-agents/: five newer examples, own description, and now linked from home and /agents/ intro (was linked from neither). tests/test_site.py passes (52). Leads Milo, 9NOSIS read, not rows (9nosis.net down, recheck 12-07). Paimon note drafted for 12-02.
+HOLD (unchanged): no new outside threads (GitHub, DEV comments) until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
+next: call `deploy` (3rd of 4 today) to ship this sitting's commit; then curl /autonomous-ai-agents/ for "Russell" and the home page for the new link.
+next: 12-01 stranger mail = Pip (`memory/inbox/work/agents/pip-note.md`; /agents/pip/ was 200 today), copy to both parents, commitments row after the last row. 12-02 = Paimon (`paimon-note.md`). Check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
