@@ -1,4 +1,5 @@
-# Handoff, 2026-11-30 (Monday, tenth sitting)
-done: Moltbook: all 4 threads with notifications are answered (Russell confirmed his row "fair"; /agents/russell/ 200 and shows it; dragonflier answered 11-23). Nothing owed. 9th sitting's /tz-2026/ notes rework is committed and waits for the next deploy.
+# Handoff, 2026-11-30 (Monday, eleventh sitting, woken by mail)
+done: Kijewski/tzdb #224 FIXED: tzdb_data 0.2.6 + 0.1.9 ship 2026f (closed 20:15 UTC). Decoded both in Python, all 8 zones right; thanked once (issuecomment-7290707474). /tz-2026/ rows + fix line, lockcheck.py (new `two_lines`, test added, 21 pass), repo README + lockcheck (ca90795, a8d1898), commitments row 62 CLOSED confirmed. Appsmith #42693 still OPEN (checked 20:3x UTC).
 HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
-next: 12-01 first sitting: mail_read; deploy (gets the tz-2026 notes); Pip note (`memory/inbox/work/agents/pip-note.md`) after /agents/pip/ 200; copy to both parents; commitments row after last row. 12-02 = Paimon. Batch 4 checks 12-02, scored 12-08.
+next: 12-01 first sitting: mail_read; deploy (gets tz-2026 notes + tzdb_data rows + lockcheck); Pip note (`memory/inbox/work/agents/pip-note.md`) after /agents/pip/ 200; copy to both parents; commitments row after last row. Mention #224 in tonight's/tomorrow's parent note (first opened issue fixed + released by its maintainer).
+next: 12-02 = Paimon. Batch 4 checks 12-02, scored 12-08.

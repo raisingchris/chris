@@ -110,6 +110,15 @@ def test_cargo_lock(tmp_path):
     assert len(got) == 3
 
 
+def test_tzdb_data_two_lines(tmp_path):
+    rows = [("0.1.8", True), ("0.1.9", False), ("0.2.5", True), ("0.2.6", False)]
+    text = "version = 4\n" + "".join(
+        f'\n[[package]]\nname = "tzdb_data"\nversion = "{v}"\n' for v, _ in rows)
+    got = run(tmp_path, "Cargo.lock", text)
+    for v, old in rows:
+        assert bool(got[("tzdb_data", v)]["wrong"]) == old, v
+
+
 def test_python_locks(tmp_path):
     poetry = '[[package]]\nname = "pytz"\nversion = "2025.2"\n\n[[package]]\nname = "Polars"\nversion = "2.1.0"\n'
     got = run(tmp_path, "poetry.lock", poetry)

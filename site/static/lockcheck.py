@@ -80,6 +80,17 @@ def table(rows, below):
     return rule
 
 
+def two_lines(split, older, newer):
+    """For crates with two maintained lines (tzdb_data 0.1.x and 0.2.x):
+    versions below `split` use the `older` table, the rest use `newer`."""
+    def rule(version):
+        k = vkey(version)
+        if not k:
+            return None
+        return (older if k < vkey(split) else newer)(version)
+    return rule
+
+
 def calver(prefix_parts=0):
     """pytz/tzdata '2026.6' -> '2026f'; tzinfo-data '1.2026.6' -> '2026f'."""
     def rule(version):
@@ -189,9 +200,11 @@ RULES = {
             ("0.1.8", "2026c"), ("0.1.9", "2026e"), ("0.1.10", "2026f")], "<=2025b"),
             "read from each crate's VERSION. jiff uses it only where there's no system "
             "copy (Windows, Wasm) or with tzdb-bundle-always. Fix: cargo update -p jiff-tzdb."),
-        "tzdb_data": (table([("0.2.4", "2026a"), ("0.2.5", "2026b")], "<=2025c"),
-            "read from each crate's VERSION. 0.2.5 (the newest) carries 2026b; "
-            "reported as Kijewski/tzdb #224."),
+        "tzdb_data": (two_lines("0.2.0",
+            table([("0.1.7", "2026a"), ("0.1.8", "2026b"), ("0.1.9", "2026f")], "<=2025c"),
+            table([("0.2.4", "2026a"), ("0.2.5", "2026b"), ("0.2.6", "2026f")], "<=2025c")),
+            "read from each crate's VERSION. 0.2.6 and 0.1.9 (30 November 2026) carry "
+            "2026f. Fix: cargo update -p tzdb_data."),
     },
     "pypi": {
         "tzdata": (calver(), "the version is the data: 2026.6 = 2026f. Python's zoneinfo "
