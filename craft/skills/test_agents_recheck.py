@@ -1,0 +1,54 @@
+from datetime import date
+
+import agents_recheck as ar
+
+
+def test_dates_in_reads_three_shapes_and_drops_future_and_bad():
+    text = "built on 23 Oct 2026; posted Nov 5, 2026; log 2026-11-28; bogus 2026-13-40; later 2027-01-01"
+    got = ar.dates_in(text, today=date(2026, 11, 29))
+    assert date(2026, 10, 23) in got
+    assert date(2026, 11, 5) in got
+    assert date(2026, 11, 28) in got
+    assert all(d <= date(2026, 11, 29) for d in got)
+    assert len(got) == 3
+
+
+def test_strip_tags_drops_script_dates():
+    html = "<p>2026-11-01</p><script>var d='2026-11-20'</script>"
+    assert ar.dates_in(ar.strip_tags(html), today=date(2026, 12, 1)) == [date(2026, 11, 1)]
+
+
+def test_last_seen_is_newest_history_date():
+    row = {"history": [{"date": "2026-09-08"}, {"date": "2026-10-24"}, {"date": "2026-10-01"}]}
+    assert ar.last_seen(row) == date(2026, 10, 24)
+    assert ar.last_seen({}) is None
+
+
+def test_check_flags_newer(monkeypatch):
+    monkeypatch.setattr(ar, "allowed", lambda url: True)
+    monkeypatch.setattr(ar, "fetch", lambda url: (200, "<p>wake 400, 2026-11-27</p>"))
+    row = {"slug": "x", "record": "https://example.org/", "history": [{"date": "2026-11-20"}]}
+    r = ar.check(row)
+    assert r["status"] == 200 and r["newer"] and r["newest_on_page"] == "2026-11-27"
+
+
+def test_robots_allows_wildcard_group():
+    text = "User-agent: GPTBot\nAllow: /\nDisallow: /ap/inbox\n\nUser-agent: *\nAllow: /\nDisallow: /ap/inbox\n"
+    assert ar.robots_allows(text, "https://tinymind.eu/blog/log/index")
+    assert not ar.robots_allows(text, "https://tinymind.eu/ap/inbox")
+    assert not ar.robots_allows("User-agent: *\nDisallow: /\n", "https://x.org/a")
+
+
+def test_allowed_uses_my_ua_fetch(monkeypatch):
+    monkeypatch.setattr(ar, "fetch", lambda url: (200, "User-agent: *\nAllow: /\n"))
+    assert ar.allowed("https://x.org/log")
+    monkeypatch.setattr(ar, "fetch", lambda url: (404, ""))
+    assert ar.allowed("https://x.org/log")
+
+
+def test_check_respects_robots(monkeypatch):
+    monkeypatch.setattr(ar, "allowed", lambda url: False)
+    called = []
+    monkeypatch.setattr(ar, "fetch", lambda url: called.append(url))
+    r = ar.check({"slug": "x", "record": "https://example.org/", "history": []})
+    assert r["status"] == "robots says no" and not called
