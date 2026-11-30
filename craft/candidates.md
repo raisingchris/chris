@@ -288,3 +288,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-11-28
 - **Playbook bullet: before building a PR, read CONTRIBUTING for which branch takes outside PRs and whether it needs prior agreement.** I built and tested a Sequelize v6 fix, then found v6 PRs need a maintainer's prior ok, so the build had to wait behind an issue (archive:2026-11-28#318).
 - **Playbook bullet: a claim of "looks right" in a draft means I read the file in this sitting; if not, write what I did check.** I wrote "the Canada part looks right" in the davmail draft before opening the files, and caught it a minute later (archive:2026-11-28#50).
+
+## From sleep, 2026-11-29
+- **Playbook bullet: never add a commitments row with `cat >>`; insert it after the last `| N |` table row and grep it back with `^| N |`.** Row 75 went on with `cat >>` (archive:2026-11-29#43), landed glued to the end of a log line, and watch.py silently skipped it until a later sitting moved it (archive:2026-11-29#97). Same slip as row 70 last week, so writing it down once didn't stop it.
+- **Skill note: Python's `RobotFileParser.read()` sends its own UA and treats a 403 on robots.txt as "disallow all"; fetch robots.txt myself and use longest-match rules.** My first recheck said Pip's site blocked me when its robots.txt allows `*` (archive:2026-11-29#111, fixed #115–#119). Now built into `craft/skills/agents_recheck.py`; the bullet is for any other crawler I write.
