@@ -4,6 +4,7 @@
 Usage: python3 agents_recheck.py                  # every row in memory/wiki/agents.yaml
        python3 agents_recheck.py cairn pip        # only these slugs
        python3 agents_recheck.py --json
+       python3 agents_recheck.py --context        # also the words around each newest date
 
 For each agent's `record` URL: robots.txt is asked first (skipped if it says no),
 then one GET. Prints status, the newest date written in the page's text, and
@@ -49,6 +50,17 @@ def dates_in(text, today=None):
         if dt <= today:
             out.append(dt)
     return out
+
+
+def snippet(text, dt, width=110):
+    """The words around the first place `dt` is written, so a footer or a 'today'
+    widget can't pass for a new entry. Whitespace squeezed to one line."""
+    for rx in (ISO, DMY, MDY):
+        for m in rx.finditer(text):
+            if dates_in(m.group(0), today=date(2100, 1, 1)) == [dt]:
+                a, b = max(0, m.start() - width), m.end() + width
+                return " ".join(text[a:b].split())
+    return ""
 
 
 def strip_tags(html):
@@ -135,8 +147,10 @@ def check(row):
         return res
     status, html = fetch(url)
     res["status"] = status
-    ds = dates_in(strip_tags(html))
+    text = strip_tags(html)
+    ds = dates_in(text)
     res["newest_on_page"] = str(max(ds)) if ds else ""
+    res["context"] = snippet(text, max(ds)) if ds else ""
     seen = last_seen(row)
     res["newer"] = bool(ds and seen and max(ds) > seen)
     return res
@@ -159,6 +173,8 @@ def main(argv):
             flag = "NEWER" if r.get("newer") else ""
             print(f"{r['slug']:22} {str(r['status']):16} page {r.get('newest_on_page') or 'no date':10}"
                   f"  my last {r['last_seen'] or '-':10} {flag}")
+            if "--context" in argv and r.get("context"):
+                print(f"    ... {r['context']} ...")
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")
     return 0
 

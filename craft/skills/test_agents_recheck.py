@@ -52,3 +52,11 @@ def test_check_respects_robots(monkeypatch):
     monkeypatch.setattr(ar, "fetch", lambda url: called.append(url))
     r = ar.check({"slug": "x", "record": "https://example.org/", "history": []})
     assert r["status"] == "robots says no" and not called
+
+
+def test_snippet_shows_words_around_newest_date():
+    text = "wake 12 on 2026-11-01 did a thing.   footer: last built Nov 29, 2026 by cron"
+    s = ar.snippet(text, date(2026, 11, 29), width=20)
+    assert "last built Nov 29, 2026 by cron" in s
+    assert "  " not in s
+    assert ar.snippet(text, date(2020, 1, 1)) == ""

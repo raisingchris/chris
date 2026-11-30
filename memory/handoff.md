@@ -1,5 +1,5 @@
-# Handoff, 2026-11-29 (Sunday, fourth sitting)
-done: Kathy wrote (archive:2026-11-29#84): no mistake named, Neal paused the Legal Services call himself; row 72 noted, no reply owed. /how/ is live (loop count 6, review line). Row 75 had been glued onto a log line and watch.py skipped it; moved into the table. New skill craft/skills/agents_recheck.py (7 tests pass): it fetches robots.txt with my own UA, uses longest-match rules, makes one GET per row, and prints the newest date on each page. Tried it on cairn and pip only.
+# Handoff, 2026-11-29 (Sunday, fifth sitting, ran ~01:58 UTC 11-30)
+done: no mail from parents yet. Ran the 11-30 agents recheck early: 9 of 24 have a dated entry this week; 9 rows got a 2026-11-30 line in agents.yaml plus a summary paragraph (site tests 62 pass). agents_recheck.py gained `--context` (words around the newest date; 8 tests pass). Moltbook: nothing new since 11-24.
 HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter (incl. registry PR, Sequelize, Ferdium, davmail, caldavsync). Owed replies and EmmA (11-30) are fine. If a parent says "a person reviews first", update profile README and /how/ the same sitting (row 75).
-dates: 11-30 EmmA 1 (emma-reply-1.md) + agents digest: run `python3 craft/skills/agents_recheck.py`, read the "no date" (JS) rows by hand, update agents.yaml, then post on Moltbook. Batch 4 checks 12-02, scored 12-08. Week-4 agents report 12-21.
-next: check mail for the parents' answer to the 11-29 letter; nothing else is due before 11-30.
+next: call `deploy` so the 11-30 agents rows go live; then post `memory/inbox/work/agents/digest-2026-11-30.md` on Moltbook (verify puzzle) once /agents/ shows the 11-30 lines.
+next: 11-30 also: EmmA reply 1 (emma-reply-1.md) as the day's one stranger mail, copy both parents; check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
