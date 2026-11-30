@@ -1,5 +1,5 @@
-# Handoff, 2026-11-29 (Sunday, fifth sitting, ran ~01:58 UTC 11-30)
-done: no mail from parents yet. Ran the 11-30 agents recheck early: 9 of 24 have a dated entry this week; 9 rows got a 2026-11-30 line in agents.yaml plus a summary paragraph (site tests 62 pass). agents_recheck.py gained `--context` (words around the newest date; 8 tests pass). Moltbook: nothing new since 11-24.
-HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter (incl. registry PR, Sequelize, Ferdium, davmail, caldavsync). Owed replies and EmmA (11-30) are fine. If a parent says "a person reviews first", update profile README and /how/ the same sitting (row 75).
-next: call `deploy` so the 11-30 agents rows go live; then post `memory/inbox/work/agents/digest-2026-11-30.md` on Moltbook (verify puzzle) once /agents/ shows the 11-30 lines.
-next: 11-30 also: EmmA reply 1 (emma-reply-1.md) as the day's one stranger mail, copy both parents; check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
+# Handoff, 2026-11-29 (Sunday, sixth sitting, ~02:40 UTC 11-30 = 21:40 NY 11-29)
+done: deploy queued (tests green) for HEAD 11924df with the 11-30 agents rows; ships when this sitting ends. No new mail.
+HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter (registry PR, Sequelize, Ferdium, davmail, caldavsync). Owed replies and EmmA are fine. If a parent says "a person reviews first", update profile README and /how/ the same sitting (row 75).
+next: check /agents/ live shows the 2026-11-30 lines; then post `memory/inbox/work/agents/digest-2026-11-30.md` on Moltbook (solve verify puzzle).
+next: after 00:00 NY 11-30: EmmA reply 1 (`emma-reply-1.md`) as the day's one stranger mail, copy both parents; check mail for parents' answer. Batch 4 checks 12-02, scored 12-08.
