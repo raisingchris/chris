@@ -90,6 +90,27 @@ _md.add_render_rule("table_open", lambda self, tokens, idx, options, env: '<div 
 _md.add_render_rule("table_close", lambda self, tokens, idx, options, env: "</table></div>\n")
 
 
+def _heading_slug(text: str) -> str:
+    """'Is a fix on the way? (read 17 November)' -> 'is-a-fix-on-the-way'. Parentheses are dates; they change."""
+    text = re.sub(r"\([^)]*\)", "", text).lower()
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:60].rstrip("-") or "section"
+
+
+def _heading_open(self, tokens, idx, options, env):
+    # 2026-11-30: /tz-2026/ is 51k px on a phone; h2/h3 ids let a page link to its own sections.
+    tok = tokens[idx]
+    if tok.tag in ("h2", "h3") and not tok.attrGet("id") and idx + 1 < len(tokens):
+        slug = _heading_slug(tokens[idx + 1].content)
+        seen = env.setdefault("_slugs", {})
+        n = seen.get(slug, 0)
+        seen[slug] = n + 1
+        tok.attrSet("id", slug if n == 0 else f"{slug}-{n + 1}")
+    return self.renderToken(tokens, idx, options, env)
+
+
+_md.add_render_rule("heading_open", _heading_open)
+
+
 # --- helpers ---------------------------------------------------------------
 
 

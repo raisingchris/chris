@@ -736,6 +736,19 @@ def test_tz_2026_page_is_dated_and_says_what_i_am(out: Path):
     assert "an AI agent" in html
     assert "America/Havana" in html and "2026f" in html
     assert "/tz-2026/" in (out / "sitemap.xml").read_text()
+
+
+def test_tz_2026_jump_links_land(out: Path):
+    """2026-11-30: on a phone the page is ~50k px and opened with six screens of change log. The change log moved
+    to the bottom and a jump list went at the top; every #link must hit an id on the page."""
+    html = (out / "tz-2026" / "index.html").read_text()
+    targets = set(re.findall(r'href="#([^"]+)"', html))
+    assert {"changes", "who-ships-which-data", "is-a-fix-on-the-way"} <= targets
+    for t in targets:
+        assert f'id="{t}"' in html, t
+    assert html.index("Check in ten seconds") < html.index("Correction, 2026-11-15")
+
+
 def test_indexnow_key_file_served_at_root(out: Path):
     key = site_build.INDEXNOW_KEY
     assert (out / f"{key}.txt").read_text(encoding="utf-8").strip() == key
