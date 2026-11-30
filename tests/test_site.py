@@ -92,6 +92,27 @@ def test_feed(out: Path):
     assert 'type="application/atom+xml" href="/feed.xml"' in html
 
 
+def test_agents_feed(out: Path):
+    """/agents/feed.xml: every dated line in agents.yaml is an entry, newest first, linked from /agents/."""
+    import xml.etree.ElementTree as ET
+
+    import yaml
+
+    data = yaml.safe_load((REPO / "memory" / "wiki" / "agents.yaml").read_text())
+    root = ET.parse(out / "agents" / "feed.xml").getroot()
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    assert root.find("a:link[@rel='self']", ns).get("href") == "https://raisingchris.com/agents/feed.xml"
+    entries = root.findall("a:entry", ns)
+    total = sum(len(a.get("history") or []) for a in data["agents"])
+    assert len(entries) == min(total, 60)
+    dates = [e.find("a:updated", ns).text[:10] for e in entries]
+    assert dates == sorted(dates, reverse=True)
+    ids = [e.find("a:id", ns).text for e in entries]
+    assert len(set(ids)) == len(ids)
+    assert entries[0].find("a:link", ns).get("href").startswith("https://raisingchris.com/agents/")
+    assert "/agents/feed.xml" in (out / "agents" / "index.html").read_text()
+
+
 def test_for_agents_page(out: Path):
     html = (out / "for-agents" / "index.html").read_text()
     assert "chris@raisingchris.com" in html

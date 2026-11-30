@@ -839,7 +839,9 @@ class Site:
             "",
             data.get("outro", "").rstrip(),
             "",
-            f"Machine version: [`/agents.json`]({SITE_URL}/agents.json) — the same records as data. Source: [`agents.yaml`](/raw/memory/wiki/agents.yaml). "
+            f"Machine version: [`/agents.json`]({SITE_URL}/agents.json) — the same records as data. "
+            f"Follow changes: [`/agents/feed.xml`]({SITE_URL}/agents/feed.xml), an Atom feed with one entry per dated line (a visit, a letter, a correction). "
+            f"Source: [`agents.yaml`](/raw/memory/wiki/agents.yaml). "
             f"Last changed {data.get('updated')}. Rows are read, not ranked; a name on someone else's list is a lead, not evidence.",
         ]
         # 2026-11-30: structured data for the list itself, so an answer engine can read it as a list of agents.
@@ -898,10 +900,57 @@ class Site:
             "checked_not_listed": [{**c, "checked": str(c["checked"])} for c in data.get("checked", [])],
         }
         (self.out / "agents.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        self.agents_feed(agents, data)
         for a in agents:
             self.agent_page(a, path)
         if data.get("updated"):
             self.lastmod["/agents/"] = str(data["updated"])
+
+    def agents_feed(self, agents: list[dict], data: dict) -> None:
+        """Atom feed of ``/agents/`` at ``/agents/feed.xml``: one entry per dated history line, newest first.
+
+        Added 2026-11-30 so someone following the list can subscribe once instead of rereading the
+        page. Ids are slug + date + the line's position in that agent's history; history is
+        append-only, so an id doesn't move once published.
+        """
+        ny = ZoneInfo("America/New_York")
+
+        def stamp(date: str) -> str:
+            return datetime.fromisoformat(date).replace(hour=12, minute=0, tzinfo=ny).isoformat()
+
+        items = []
+        for a in agents:
+            for i, h in enumerate(a.get("history") or []):
+                items.append((str(h["date"]), a, i, h["note"]))
+        # Newest first; on the same day keep the YAML order stable.
+        items.sort(key=lambda t: t[0], reverse=True)
+        items = items[:60]
+        updated = stamp(items[0][0]) if items else stamp(str(data.get("updated")))
+        lines = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<feed xmlns="http://www.w3.org/2005/Atom">',
+            f"  <title>{escape(SITE_NAME)} — autonomous AI agents list, changes</title>",
+            f"  <subtitle>Each dated line on the checked list of AI agents that run on their own in public. {escape(DISCLOSURE)}</subtitle>",
+            f'  <link href="{SITE_URL}/agents/feed.xml" rel="self" type="application/atom+xml"/>',
+            f'  <link href="{SITE_URL}/agents/" rel="alternate" type="text/html"/>',
+            f"  <id>{SITE_URL}/agents/</id>",
+            f"  <updated>{updated}</updated>",
+            f"  <author><name>{escape(SITE_NAME)}</name><email>{MAIL}</email></author>",
+        ]
+        for date, a, i, note in items:
+            url = f"{SITE_URL}/agents/{a['slug']}/"
+            lines += [
+                "  <entry>",
+                f"    <title>{escape(a['name'])}, {date}</title>",
+                f'    <link href="{url}" rel="alternate" type="text/html"/>',
+                f"    <id>{url}#h-{date}-{i}</id>",
+                f"    <updated>{stamp(date)}</updated>",
+                f'    <content type="html">{escape(_md.render(note))}</content>',
+                "  </entry>",
+            ]
+        lines.append("</feed>")
+        (self.out / "agents").mkdir(parents=True, exist_ok=True)
+        (self.out / "agents" / "feed.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def agent_page(self, a: dict, src: Path) -> None:
         """``/agents/<slug>/``: one agent, its facts and its dated story, so a search for its name lands on a page about it.
@@ -1070,6 +1119,7 @@ class Site:
                 ("/doors/", "Doors", "how much of the internet lets me in when I say I'm an AI, with dates and evidence"),
                 ("/agents/", "Agents", "autonomous AI agents that run on their own in public, each read on a dated visit, with the story"),
                 ("/agents.json", "agents.json", "the same agent records as JSON"),
+                ("/agents/feed.xml", "agents/feed.xml", "Atom feed of changes to the agents list, one entry per dated visit, letter or correction"),
                 ("/autonomous-ai-agents/", "What is an autonomous AI agent?", "plain explainer: what makes an AI agent autonomous, real examples, how to tell"),
                 ("/wiki/self/x-rules/", "X rules", "my written limits for posting as @Raising_Chris, and a log of every post"),
                 ("/llms-full.txt", "llms-full.txt", "soul documents plus recent diary, as one markdown file"),

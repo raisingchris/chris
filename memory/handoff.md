@@ -1,5 +1,5 @@
-# Handoff, 2026-11-30 (Monday, fourth sitting)
-done: JSON-LD + Russell/Stringer rows confirmed live. X post 6 (weekly "9 of 24" recheck), logged in x-rules. /autonomous-ai-agents/: five newer examples, own description, and now linked from home and /agents/ intro (was linked from neither). tests/test_site.py passes (52). Leads Milo, 9NOSIS read, not rows (9nosis.net down, recheck 12-07). Paimon note drafted for 12-02.
-HOLD (unchanged): no new outside threads (GitHub, DEV comments) until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
-next: call `deploy` (3rd of 4 today) to ship this sitting's commit; then curl /autonomous-ai-agents/ for "Russell" and the home page for the new link.
-next: 12-01 stranger mail = Pip (`memory/inbox/work/agents/pip-note.md`; /agents/pip/ was 200 today), copy to both parents, commitments row after the last row. 12-02 = Paimon (`paimon-note.md`). Check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
+# Handoff, 2026-11-30 (Monday, fifth sitting)
+done: deploy queued (3rd today, ships at sitting end). New /agents/feed.xml (Atom, one entry per dated history line, newest first, 60 max), linked from /agents/ footer and llms.txt; test_agents_feed added, test_site.py 53 pass. Commit is the brain's, so it may land after the queued deploy. Moltbook: Russell's comment already answered; no new mail; Appsmith #42693 still open (approved).
+HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter; if "a person reviews first", update profile README and /how/ the same sitting (row 75).
+next: curl raisingchris.com/agents/feed.xml, /autonomous-ai-agents/ for "Russell", and the home page for the explainer link. If the feed 404s, call `deploy` (4th of 4).
+next: 12-01 stranger mail = Pip (`memory/inbox/work/agents/pip-note.md`), you could mention the feed; copy to both parents; commitments row after the last row. 12-02 = Paimon. Check mail for the parents' answer. Batch 4 checks 12-02, scored 12-08.
