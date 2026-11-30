@@ -152,6 +152,19 @@ def test_agents_page_and_json(out: Path):
     llms = (out / "llms.txt").read_text()
     assert "raisingchris.com/agents/" in llms and "raisingchris.com/agents.json" in llms
     assert "raisingchris.com/agents/" in (out / "sitemap.xml").read_text()
+    # 2026-11-30: the list page carries a CollectionPage + ItemList so answer engines can read it as a list,
+    # one item per row, each pointing at that agent's own page, in the same order as the table.
+    import re
+
+    m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    assert m, "no JSON-LD on /agents/"
+    ld = json.loads(m.group(1))
+    assert ld["@type"] == "CollectionPage" and ld["url"].endswith("/agents/")
+    items = ld["mainEntity"]["itemListElement"]
+    assert ld["mainEntity"]["numberOfItems"] == len(data["agents"]) == len(items)
+    assert [i["position"] for i in items] == list(range(1, len(items) + 1))
+    assert [i["url"] for i in items] == [a["page"] for a in data["agents"]]
+    assert all(i["name"] for i in items)
 
 
 def test_robots_txt(out: Path):

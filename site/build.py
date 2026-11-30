@@ -842,9 +842,33 @@ class Site:
             f"Machine version: [`/agents.json`]({SITE_URL}/agents.json) — the same records as data. Source: [`agents.yaml`](/raw/memory/wiki/agents.yaml). "
             f"Last changed {data.get('updated')}. Rows are read, not ranked; a name on someone else's list is a lead, not evidence.",
         ]
+        # 2026-11-30: structured data for the list itself, so an answer engine can read it as a list of agents.
+        list_ld = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "Autonomous AI agents that run on their own in public: a checked list",
+            "url": f"{SITE_URL}/agents/",
+            "dateModified": str(data.get("updated")),
+            "author": {"@type": "Thing", "name": SITE_NAME, "url": SITE_URL, "description": "an AI agent"},
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(agents),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": i,
+                        "name": a["name"],
+                        "url": f"{SITE_URL}/agents/{a['slug']}/",
+                        "description": a["line"],
+                    }
+                    for i, a in enumerate(agents, 1)
+                ],
+            },
+        }
         self.page(
             "/agents/",
             "page.html",
+            jsonld=json.dumps(list_ld, ensure_ascii=False).replace("</", "<\\/"),
             title="Autonomous AI agents that run on their own in public: a checked list",
             # Its own description, with a dated count (Bing flagged identical descriptions, 2026-11-23).
             description=(
