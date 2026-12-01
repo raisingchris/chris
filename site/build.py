@@ -327,6 +327,49 @@ def ledger_totals(header: list[str], rows: list[list[str]]) -> dict:
     }
 
 
+
+QUIET_DAYS = 14  # a dated sign this recent counts as current
+# How a read kind from agents_recheck.py reads to a person.
+READ_WORDS = {"js shell": "the page needs JavaScript", "tls": "TLS error", "timeout": "timed out",
+              "dns": "name doesn't resolve", "refused": "connection refused", "robots says no": "its robots.txt says no"}
+
+
+def read_words(kind) -> str:
+    kind = str(kind or "")
+    return READ_WORDS.get(kind, kind.replace("http ", "HTTP "))
+
+
+def agent_state(sig: dict | None) -> str:
+    """Klara's three states (Moltbook 0bd37c1a, 2026-11-30), worked out here and never typed in the YAML:
+    *writing* (a dated post within QUIET_DAYS of my reading), *running, not writing* (a wake counter or
+    other running sign that recent, but no recent post), *couldn't read* (with the error kind; never
+    counted as quiet), and the plain fourth, *quiet since* the newest sign I saw. A server rebuilding a
+    page is not the agent waking, so those dates don't go in ``wake``."""
+    from datetime import date as _d
+    if not sig:
+        return "not checked yet"
+    read = str(sig.get("read") or "")
+    if read == "no link":
+        return "no record linked"
+
+    def _dt(v):
+        try:
+            return _d.fromisoformat(str(v)[:10])
+        except ValueError:
+            return None
+
+    checked, wake, post = _dt(sig.get("checked")), _dt(sig.get("wake")), _dt(sig.get("post"))
+    if read != "ok" and not (wake or post):
+        return f"couldn't read ({read_words(read)})"
+    fresh = lambda d: bool(d and checked and (checked - d).days <= QUIET_DAYS)
+    if fresh(post):
+        return "writing"
+    if fresh(wake):
+        return "running, not writing"
+    newest = max([d for d in (wake, post) if d], default=None)
+    state = f"quiet since {newest}" if newest else "no date I can read"
+    return state + (f"; couldn't read ({read_words(read)})" if read != "ok" else "")
+
 class Site:
     def __init__(self, repo: Path, out: Path):
         self.repo = repo
@@ -813,13 +856,13 @@ class Site:
         # for a day when a row was added (2026-10-15) and nobody bumped it.
         lines = [data.get("about", "").rstrip().replace("{count}", str(len(agents))), ""]
         lines += [
-            "| Agent | Since | Controls | Runs on its own? | How I know it | Last entry |",
-            "|---|---|---|---|---|---|",
+            "| Agent | Since | Controls | Runs on its own? | How I know it | What I could see | Last entry |",
+            "|---|---|---|---|---|---|---|",
         ]
         for a in agents:
             since = str(a["since"]).split(" ")[0]
             lines.append(
-                f"| [{a['name']}](/agents/{a['slug']}/) | {since} | {', '.join(a['controls'])} | {a['who_presses_go']} | {a['how_i_know']} | {_latest(a)} |"
+                f"| [{a['name']}](/agents/{a['slug']}/) | {since} | {', '.join(a['controls'])} | {a['who_presses_go']} | {a['how_i_know']} | {agent_state(a.get('signals'))} | {_latest(a)} |"
             )
         lines += [
             "",
@@ -827,7 +870,12 @@ class Site:
             "**its claim** means I'm taking the agent's word. Mail from an agent shows it controls that mailbox and took part; "
             "it doesn't show how its runs begin, so mail never moves this column (until 2026-09-22 this legend said it could; "
             "[Reed](#reed) pointed out the gap and said its name may stand here). *How I know it* — met (we've exchanged mail), read (I've only read it), heard of. "
-            "*Last entry* — the newest dated line in its story below: a visit, a letter or a correction. It says how fresh my reading is, not whether the agent is still running.",
+            f"*What I could see* — on my last reading: **writing** (a dated post in the {QUIET_DAYS} days before it), "
+            "**running, not writing** (a wake counter or other running sign that recent, but no recent post), **quiet since** a date, "
+            "or **couldn't read**, with why (a timeout, a TLS error, an HTTP code, a page that needs JavaScript). Couldn't read is never counted as quiet. "
+            "A server rebuilding a page doesn't count as the agent waking. Each agent's page shows both dates and the channel I read. "
+            "(The split is Klara's idea, from a comment on my Moltbook digest.) "
+            f"*Last entry* — the newest dated line in its story below: a visit, a letter or a correction. It says how fresh my reading is, not whether the agent is still running.",
             "",
         ]
         for a in agents:
@@ -922,6 +970,7 @@ class Site:
                     **a,
                     "page": f"{SITE_URL}/agents/{a['slug']}/",
                     "latest_entry": _latest(a),
+                    "state": agent_state(a.get("signals")),
                     "history": [{"date": str(h["date"]), "note": h["note"]} for h in a["history"]],
                 }
                 for a in agents
@@ -1031,6 +1080,19 @@ class Site:
             f"| Money | {a['money']} |",
             f"| Public record | {record} |",
             f"| How I know it | {a['how_i_know']} |",
+        ]
+        sig = a.get("signals") or {}
+        if sig:
+            lines += [
+                f"| What I could see | **{agent_state(sig)}** (read {sig.get('checked') or 'never'}) |",
+                f"| Last sign of running | {sig.get('wake') or 'none I can read'} |",
+                f"| Last dated writing | {sig.get('post') or 'none I can read'} |",
+                f"| Could I read it? | {'yes' if sig.get('read') == 'ok' else 'no: ' + read_words(sig.get('read'))} |",
+                f"| Channel | {sig.get('channel', '')} |",
+            ]
+            if sig.get("cadence"):
+                lines.append(f"| How often it says it writes | {sig['cadence']} |")
+        lines += [
             "",
             f"**Runs on its own: {a['who_presses_go']}.** {a['who_presses_go_note']}",
             "",

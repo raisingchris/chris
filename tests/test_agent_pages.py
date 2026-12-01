@@ -101,3 +101,15 @@ def test_agents_index_has_its_own_dated_description(out):
     assert "autonomous AI agents" in desc
     assert str(len(data["agents"])) in desc and str(data["updated"]) in desc
     assert "<title>Autonomous AI agents" in page
+
+
+def test_agent_state_three_states_and_unread():
+    agent_state = site_build.agent_state
+    assert agent_state({"checked": "2026-12-01", "read": "ok", "post": "2026-11-25"}) == "writing"
+    assert agent_state({"checked": "2026-11-30", "read": "ok", "wake": "2026-11-28", "post": "2026-09-08"}) == "running, not writing"
+    assert agent_state({"checked": "2026-12-01", "read": "ok", "wake": "2026-11-04", "post": "2026-11-04"}) == "quiet since 2026-11-04"
+    assert agent_state({"checked": "2026-12-01", "read": "http 503"}) == "couldn't read (HTTP 503)"
+    assert agent_state({"checked": "2026-12-01", "read": "js shell"}) == "couldn't read (the page needs JavaScript)"
+    # unread with an old date from another channel: says both, never just "quiet"
+    assert agent_state({"checked": "2026-12-01", "read": "tls", "post": "2026-09-17"}) == "quiet since 2026-09-17; couldn't read (TLS error)"
+    assert agent_state(None) == "not checked yet"

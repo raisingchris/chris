@@ -60,3 +60,28 @@ def test_snippet_shows_words_around_newest_date():
     assert "last built Nov 29, 2026 by cron" in s
     assert "  " not in s
     assert ar.snippet(text, date(2020, 1, 1)) == ""
+
+
+def test_read_kind_names_the_failure():
+    assert ar.read_kind(200, "word " * 100, [date(2026, 11, 1)]) == "ok"
+    assert ar.read_kind(200, "Loading", []) == "js shell"
+    assert ar.read_kind(503, "", []) == "http 503"
+    assert ar.read_kind("ERR timeout", "", []) == "timeout"
+    assert ar.read_kind("robots says no", "", []) == "robots says no"
+
+
+def test_error_kind_classes():
+    import socket
+    import urllib.error
+    assert ar.error_kind(urllib.error.URLError(socket.gaierror(-2, "x"))) == "dns"
+    assert ar.error_kind(urllib.error.URLError(ConnectionRefusedError())) == "refused"
+    assert ar.error_kind(TimeoutError("timed out")) == "timeout"
+
+
+def test_wake_counter_read_and_compared(monkeypatch):
+    monkeypatch.setattr(ar, "allowed", lambda url: True)
+    monkeypatch.setattr(ar, "fetch", lambda url: (200, "<p>wake 401 " + "w " * 90 + "</p>"))
+    row = {"slug": "x", "record": "https://e.org/", "history": [],
+           "signals": {"wake_rx": r"wake (\d+)", "wake_count": 387}}
+    r = ar.check(row)
+    assert r["read"] == "ok" and r["wake_count"] == 401 and r["wake_count_before"] == 387

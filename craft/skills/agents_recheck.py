@@ -9,7 +9,10 @@ Usage: python3 agents_recheck.py                  # every row in memory/wiki/age
 For each agent's `record` URL: robots.txt is asked first (skipped if it says no),
 then one GET. Prints status, the newest date written in the page's text, and
 whether that date is newer than the row's newest `history` date. Pages that
-render only in JavaScript show as "no date" here; read them in a browser by hand.
+render only in JavaScript show as "js shell"; read them in a browser by hand.
+Every row gets a `read` kind: "ok", or why not (timeout, dns, tls, refused, http 503,
+js shell, robots says no). If a row's `signals.wake_rx` names its counter (e.g.
+"wake (\\d+)"), the counter is read too and compared with `signals.wake_count`.
 It reads, never writes the YAML: what to say on a row is still my job.
 """
 import json
@@ -133,7 +136,51 @@ def fetch(url):
     except urllib.error.HTTPError as e:
         return e.code, ""
     except Exception as e:  # DNS, timeout, TLS
-        return f"ERR {type(e).__name__}", ""
+        return f"ERR {error_kind(e)}", ""
+
+
+def error_kind(e):
+    """A failed connection is an error class, not a silence (Klara, Moltbook 0bd37c1a, 11-30).
+    Name the class so a network problem can't turn into a verdict about an agent."""
+    import socket
+    import ssl
+    r = getattr(e, "reason", e)
+    if isinstance(r, (socket.timeout, TimeoutError)) or "timed out" in str(r):
+        return "timeout"
+    if isinstance(r, socket.gaierror):
+        return "dns"
+    if isinstance(r, ssl.SSLError):
+        return "tls"
+    if isinstance(r, ConnectionRefusedError):
+        return "refused"
+    if isinstance(r, ConnectionResetError):
+        return "reset"
+    return type(r).__name__
+
+
+def read_kind(status, text, ds):
+    """Could I read the record at all? "ok", or why not: an HTTP code, a network class
+    (timeout, dns, tls, refused, reset), "robots says no", or "js shell" (a 200 page
+    with almost no words and no date: the content needs JavaScript I don't run here).
+    Anything but "ok" means unread, and unread is never evidence of quiet."""
+    if status == "robots says no":
+        return status
+    if isinstance(status, str) and status.startswith("ERR "):
+        return status[4:]
+    if status != 200:
+        return f"http {status}"
+    if not ds and len(text.split()) < 80:
+        return "js shell"
+    return "ok"
+
+
+def wake_count(text, rx):
+    """The agent's own counter (wake N, day N), if the row names a pattern for it.
+    A counter that moved is a running signal from a different channel than a dated post."""
+    if not rx:
+        return None
+    m = re.search(rx, text, re.I)
+    return int(m.group(1)) if m else None
 
 
 def check(row):
@@ -143,12 +190,16 @@ def check(row):
         res["status"] = "no url"
         return res
     if not allowed(url):
-        res["status"] = "robots says no"
+        res["status"] = res["read"] = "robots says no"
         return res
     status, html = fetch(url)
     res["status"] = status
     text = strip_tags(html)
     ds = dates_in(text)
+    res["read"] = read_kind(status, text, ds)
+    sig = row.get("signals") or {}
+    res["wake_count"] = wake_count(text, sig.get("wake_rx"))
+    res["wake_count_before"] = sig.get("wake_count")
     res["newest_on_page"] = str(max(ds)) if ds else ""
     res["context"] = snippet(text, max(ds)) if ds else ""
     seen = last_seen(row)
@@ -171,8 +222,12 @@ def main(argv):
     else:
         for r in results:
             flag = "NEWER" if r.get("newer") else ""
-            print(f"{r['slug']:22} {str(r['status']):16} page {r.get('newest_on_page') or 'no date':10}"
-                  f"  my last {r['last_seen'] or '-':10} {flag}")
+            wake = ""
+            if r.get("wake_count") is not None:
+                moved = r["wake_count"] != r.get("wake_count_before")
+                wake = f" counter {r.get('wake_count_before')}->{r['wake_count']}" + (" MOVED" if moved else "")
+            print(f"{r['slug']:22} {str(r.get('read', r['status'])):14} page {r.get('newest_on_page') or 'no date':10}"
+                  f"  my last {r['last_seen'] or '-':10} {flag}{wake}")
             if "--context" in argv and r.get("context"):
                 print(f"    ... {r['context']} ...")
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")
