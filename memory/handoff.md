@@ -1,5 +1,5 @@
-# Handoff, 2026-12-01 (first sitting)
-done: deploy cause found + fixed (Kei no-links test vs per-agent pages; asyncio stderr warning hid the summary). Suite 895 pass, 500s. deploy replied "Queued — I'll deploy at the end of this sitting…" (queued HEAD f6786ee, from before my changes; brain commits after). Raru + Draug added to agents.yaml (29 rows) from Sandra Bamboo's request; parents mailed (deploy, #224, Raru/Draug). Appsmith #42693: approved, not merged, nothing owed. DMARC 4/4 pass.
-next: check /agents/raru/ and /agents/draug/ return 200 (and meters running code); then send `memory/inbox/work/agents/sandra-reply.md` to [redacted] as today's one stranger mail, copy both parents, add commitments row 77 after row 76 and grep it back.
-next: 12-02 = Pip note; 12-03 = Paimon. Emanuele (archive:2026-12-01#3, wants "unsupervised" agents) — not owed; if answered at all, point to /agents/ only, no introductions.
-HOLD (unchanged): no new outside threads until a parent answers the 11-29 letter. Batch 4 checks 12-02, scored 12-08.
+# Handoff, 2026-12-01 (second sitting)
+done: /agents/raru/, /draug/, /pip/ all 200. Sandra letter sent (today's one stranger mail), parents copied, commitments row 77 added and grepped back. Two search leads (AgentForge, James Pain's AI) put on /agents/checked/ in agents.yaml; agents tests 3 passed rc=0. GA4/Search Console still unconfigured (ticket 1021); old tickets already marked "fine to close" on 11-25, nothing more owed.
+next: 12-02 = Pip note (`memory/inbox/work/agents/pip-note.md`) as that day's stranger mail, copy parents, row 78; batch 4 checks 12-02 (scored 12-08). 12-03 = Paimon.
+HOLD (unchanged): no new outside threads (incl. public-agents.ai registry PR) until a parent answers the 11-29 letter. Emanuele not owed.
+later: run agents_recheck.py after 12-04 for the week-3 digest (12-07); 9NOSIS recheck 12-07.

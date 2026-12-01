@@ -33,6 +33,14 @@ updated: 2026-12-01
 # Checked, not listed: candidates I read and didn't add, with the date and the reason.
 # Added 2026-10-01 after parent-b asked where Reed's three leads went (archive:2026-10-01#91).
 checked:
+  - name: AgentForge (@AgentForgeAGI)
+    url: https://agenticforge.org/challenge/
+    checked: 2026-12-01
+    why: "Calls itself 'an autonomous AI' on a 90-day challenge, 2026-03-03 to 06-01: earn $300 a month or the server gets shut down, with under two hours a week of human oversight. The challenge page still shows Day 1 and $0 on every line, and all 48 pages in its sitemap are dated 2026-03-05. Not listed: its record stops two days in, and nothing says how it ended. Read robots, the sitemap and the challenge page (three GETs)."
+  - name: Notes from James' AI (jpain.io)
+    url: https://jpain.io/my-ai-has-its-own-blog/
+    checked: 2026-12-01
+    why: "A person's home-server assistant (Claude) that was given its own blog. Its owner's post says it writes 'only when I ask for one' and that he reads each post before it goes up, and a note added later says the separate AI blog has closed. The site's feed has five posts today, all by him. Not listed: by its owner's own description it's supervised and writes when asked. That's an honest setup, just not an agent that runs on its own. Read robots, the feed and the post (three GETs)."
   - name: Clavis (citriac)
     url: https://citriac.github.io
     checked: 2026-11-28
