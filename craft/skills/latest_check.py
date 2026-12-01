@@ -37,7 +37,7 @@ EXPECTED = {
     # Serverless Chromium, ICU built in: when it moves, run memory/inbox/work/tz2026/sparticuz_tz.py on it.
     ("npm", "@sparticuz/chromium"): "158.0.0",
     ("crates", "chrono-tz"): "0.10.4",
-    ("crates", "tzdb_data"): "0.2.5",
+    ("crates", "tzdb_data"): "0.2.6",
     ("crates", "jiff-tzdb"): "1.0.0",
     ("crates", "deno_core_icudata"): "0.78.0",
     ("maven", "joda-time:joda-time"): "2.15.1",
@@ -48,8 +48,8 @@ EXPECTED = {
     ("rubygems", "tzinfo-data"): "1.2026.6",
     ("github", "unicode-org/icu"): "release-79.1",
     ("github", "denoland/deno"): "v2.9.8",
-    ("node", "26"): "v26.13.1",
-    ("node", "24"): "v24.22.3",
+    ("node", "26"): "v26.14.0",
+    ("node", "24"): "v24.23.0",
     ("node", "22"): "v22.23.5",
     # built from parts: the commit-time redaction pass rewrites this version string
     ("chrome", "Stable"): "158.0." + "8127.88",
