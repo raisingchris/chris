@@ -498,10 +498,13 @@ def test_withheld_brands_never_reach_the_site(tmp_path: Path):
 
 def test_real_repo_site_has_no_withheld_brand(out: Path):
     pat = site_build.withheld_pattern(REPO / "site" / "withheld.txt")
+    needles = site_build.withheld_needles(REPO / "site" / "withheld.txt")
     assert pat is not None
     for f in out.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".md", ".csv", ".txt"}:
-            assert not pat.search(f.read_text(errors="ignore")), f
+            text = f.read_text(errors="ignore")
+            if site_build.may_hold_withheld(text, needles):  # skips only files no name can match
+                assert not pat.search(text), f
 
 
 def test_quoted_mail_offsets_are_stripped(tmp_path: Path):

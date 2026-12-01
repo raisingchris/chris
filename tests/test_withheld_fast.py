@@ -46,3 +46,50 @@ def test_real_list_gate_agrees_on_its_own_names():
     assert fast.pattern != slow.pattern
     for t in _variants([n for n, _ in items]):
         assert fast.sub("#", t) == slow.sub("#", t)
+
+
+def test_fold_table_covers_every_odd_ascii_match():
+    """2026-12-01: the prefilter's fold table must list every non-ASCII char (?i) lets match an ASCII letter."""
+    allc = "".join(chr(c) for c in range(128, 0x110000) if not 0xD800 <= c <= 0xDFFF)
+    odd = set(re.findall(r"(?i)[a-z]", allc))
+    table = sb._ODD_ASCII_FOLDS
+    for u in odd:
+        assert ord(u) in table, hex(ord(u))
+        assert re.fullmatch("(?i)" + re.escape(table[ord(u)]), u), hex(ord(u))
+
+
+def test_prefilter_never_skips_a_match_on_the_real_list():
+    path = REPO / "site" / "withheld.txt"
+    pat, needles = sb.withheld_pattern(path), sb.withheld_needles(path)
+    assert needles is not None  # the real list is ASCII, so the shortcut is on
+    names = list(_variants([n for n in needles]))
+    odd = [n.replace("s", "ſ").replace("k", "K").replace("i", "ı") for n in needles]
+    odd += [n.upper().replace("I", "İ") for n in needles]
+    for t in names + odd:
+        if pat.search(t):
+            assert sb.may_hold_withheld(t, needles), t
+    assert not sb.may_hold_withheld("nothing to see here", needles) or any(n in "nothing to see here" for n in needles)
+
+
+def test_non_ascii_list_turns_the_shortcut_off(tmp_path):
+    f = tmp_path / "withheld.txt"
+    f.write_text("Éclat\n=Kinship\n", encoding="utf-8")
+    assert sb.withheld_needles(f) is None
+    assert sb.may_hold_withheld("anything", None)
+    f.write_text("=Kinship\nalpha co\n", encoding="utf-8")
+    assert sb.withheld_needles(f) == ["kinship", "alpha co"]
+
+
+def test_redact_out_with_needles_matches_without(tmp_path):
+    f = tmp_path / "withheld.txt"
+    f.write_text("=Kinship\nalpha co\n", encoding="utf-8")
+    pat, needles = sb.withheld_pattern(f), sb.withheld_needles(f)
+    texts = ["Alpha Co. sells", "ALPHA CO", "ALPHA CO".replace("A", "A"), "kinship only", "Kinship", "plain", "ſ alpha co"]
+    for mode in ("with", "without"):
+        d = tmp_path / mode
+        d.mkdir()
+        for i, t in enumerate(texts):
+            (d / f"{i}.html").write_text(t, encoding="utf-8")
+        sb.redact_out(d, pat, needles if mode == "with" else None)
+    for i in range(len(texts)):
+        assert (tmp_path / "with" / f"{i}.html").read_text() == (tmp_path / "without" / f"{i}.html").read_text()

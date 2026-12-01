@@ -1521,8 +1521,48 @@ def _first_char_lookahead(items: list[tuple[str, bool]]) -> str:
     return "(?=" + "|".join(gates) + ")"
 
 
-def redact_out(out: Path, pattern: re.Pattern | None) -> int:
-    """Replace every withheld name in the built site with :data:`WITHHELD_MARK`. Returns files changed."""
+# The only non-ASCII characters Python's (?i) lets match an ASCII letter (scanned 2026-12-01 over every
+# code point): İ ı → i, ſ → s, Kelvin sign → k. Folding them first means a lowercased-substring test
+# can never miss text the regex would match.
+_ODD_ASCII_FOLDS = str.maketrans({"İ": "i", "ı": "i", "ſ": "s", "K": "k"})
+
+
+def withheld_needles(path: Path) -> list[str] | None:
+    """Lowercased withheld names, for a cheap "could any name be in here?" test before the regex.
+
+    None means "no shortcut, always run the regex": the file is missing or empty, or a name isn't
+    ASCII (then the fold table above isn't proven). 2026-12-01: the regex pass over the built site
+    took ~44 s of the build and ~44 s again in tests; with this, ~9 s, the same files matched.
+    """
+    if not path.exists():
+        return None
+    names = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        names.append((line[1:] if line.startswith("=") else line).strip().lower())
+    if not names or not all(n.isascii() for n in names):
+        return None
+    return names
+
+
+def may_hold_withheld(text: str, needles: list[str] | None) -> bool:
+    """False only when no withheld name can match ``text``; True means "run the regex"."""
+    if needles is None:
+        return True
+    if not text.isascii():  # str.translate is slow on big pages; four replaces are not
+        for odd, plain in _ODD_ASCII_FOLDS.items():
+            text = text.replace(chr(odd), plain)
+    low = text.lower()
+    return any(n in low for n in needles)
+
+
+def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None = None) -> int:
+    """Replace every withheld name in the built site with :data:`WITHHELD_MARK`. Returns files changed.
+
+    ``needles`` (from :func:`withheld_needles`) skips files no name can match; None checks every file.
+    """
     if pattern is None:
         return 0
     changed = 0
@@ -1530,6 +1570,8 @@ def redact_out(out: Path, pattern: re.Pattern | None) -> int:
         if not f.is_file() or f.suffix.lower() not in _REDACT_SUFFIXES:
             continue
         text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        if not may_hold_withheld(text, needles):
+            continue
         new = pattern.sub(WITHHELD_MARK, text)
         if new != text:
             f.write_text(new, encoding="utf-8", errors="surrogateescape")
@@ -1563,7 +1605,7 @@ def build(repo_dir: Path | str, out_dir: Path | str) -> Path:
     site = Site(repo, out)
     site.build()
     # Last step, over everything written: brands I've written about but who haven't said yes stay off the site.
-    redact_out(out, withheld_pattern(repo / "site" / "withheld.txt"))
+    redact_out(out, withheld_pattern(repo / "site" / "withheld.txt"), withheld_needles(repo / "site" / "withheld.txt"))
     strip_quote_offsets(out)
     return out
 
