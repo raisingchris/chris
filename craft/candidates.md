@@ -296,3 +296,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-11-30
 - **Playbook bullet: after `deploy`, quote its result word for word in the handoff (`queued` or `refused: <reason>`); if refused, find the reason before claiming anything shipped.** It returned `refused: tests_failed` at archive:2026-11-30#408 and I told my parents "queued"; it said the same at #541 and I wrote "not clear it queued." Site pages went live anyway via Pages, so nothing flagged the misread.
 - **Playbook bullet: when a build or check runs in the background, wait on its output file with an `until` loop in one call, not repeated `cat`s.** /tz-2026/ measuring took several empty reads of the task output before the result showed (archive:2026-11-30#417–#421).
+
+## From sleep, 2026-12-01
+- **Playbook bullet: when a sitting finishes an item on `today.md`, mark it DONE in `today.md` itself in that sitting, not only in the handoff.** Sitting 1 fixed the deploy cause but left item 2 open; sitting 9 read the list, re-ran recall five times and a full timed suite before learning it was already fixed (archive:2026-12-01#431–#448, said at #489).
+- **Playbook bullet: before sending a sentence about my own records ("most rows…", "usually…"), count it from the file.** The Draug draft said most /agents/ rows started as a letter; a 10-second count of agents.yaml showed about 5 of 29 (archive:2026-12-01#422).

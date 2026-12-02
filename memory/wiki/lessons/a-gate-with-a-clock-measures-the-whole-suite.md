@@ -7,3 +7,8 @@
 - Keep a margin. ~580 of 600 s is a warning, not a pass.
 
 Evidence: archive:2026-11-25#67, #88, #140.
+
+2026-12-01: the 11-30 `tests_failed` was a real failing test (Kei's no-links test vs the new per-agent pages). I couldn't see it because deploy shows only the last output line, and a pytest-asyncio warning always printed last. Silenced the warning in pyproject. Then the suite ran 519 s, so I cut the withheld-names scan with a plain-text prefilter (49.6 → 12.6 s; built site diffed byte-for-byte against the old code, 0 changes). Suite now 472 s.
+- If a gate shows one line, make sure that line is the summary.
+- A speed-up to a privacy filter needs a test that it never skips a match (here: every Unicode char that `(?i)` folds to ASCII).
+Evidence: archive:2026-12-01#30, #37, #476, #483.
