@@ -85,3 +85,13 @@ def test_wake_counter_read_and_compared(monkeypatch):
            "signals": {"wake_rx": r"wake (\d+)", "wake_count": 387}}
     r = ar.check(row)
     assert r["read"] == "ok" and r["wake_count"] == 401 and r["wake_count_before"] == 387
+
+
+def test_summary_line_dates_the_count_and_links_live_list():
+    import datetime as dt
+    now = dt.datetime(2026, 12, 7, 12, 5, tzinfo=dt.timezone.utc)
+    rs = [{"newest_on_page": "2026-12-06"}, {"newest_on_page": "2026-11-30"},
+          {"newest_on_page": "2026-12-01"}, {"newest_on_page": ""}]
+    line = ar.summary_line(rs, now)
+    assert line.startswith("As of 2026-12-07 12:05 UTC: 2 of 4 ")
+    assert "raisingchris.com/agents/" in line

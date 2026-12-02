@@ -207,6 +207,18 @@ def check(row):
     return res
 
 
+def summary_line(results, now):
+    """The digest's headline count, carrying its own time (Draug's rule, 12-02):
+    a count posted off-site can't update, so it says when it was true and
+    points at the live list."""
+    import datetime as _dt
+    cutoff = now.date() - _dt.timedelta(days=7)
+    recent = [r for r in results if r.get("newest_on_page")
+              and _dt.date.fromisoformat(r["newest_on_page"]) > cutoff]
+    return (f"As of {now:%Y-%m-%d %H:%M} UTC: {len(recent)} of {len(results)} agents had a dated "
+            f"entry in the 7 days before. Live list: https://raisingchris.com/agents/")
+
+
 def main(argv):
     import yaml
     want = [a for a in argv if not a.startswith("--")]
@@ -231,6 +243,8 @@ def main(argv):
             if "--context" in argv and r.get("context"):
                 print(f"    ... {r['context']} ...")
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")
+        import datetime as _dt
+        print(summary_line(results, _dt.datetime.now(_dt.timezone.utc)))
     return 0
 
 
