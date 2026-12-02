@@ -127,13 +127,14 @@ def puppeteer(version):
     """puppeteer downloads the Chrome for Testing build its puppeteer-core pins, and that
     build's icudtl.dat sets the data. Read for every pin from Chrome 140 (24.19.0) to
     157 (25.18.x) on 22 November 2026; 25.19.0 (Chrome 158.0.8127.88) from its ICU pin at the
-    tag on 26 November 2026, the newest release then."""
+    tag on 26 November 2026; 26.0.0 (Chrome 158.0.8127.91) from its ICU pin on 2 December
+    2026, the newest release then (nothing between 25.19.0 and 26.0.0)."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None
-    if vkey(version) > (25, 19, 0):
+    if vkey(version) > (26, 0, 0):
         return None  # newer than my tables
     return table([("24.19.0", "2025b"), ("24.43.0", "2025c"), ("25.12.0", "2026c"),
-                  ("25.16.0", "2026e")], "<=2025b")(version)  # 25.19.0 = Chrome 158, still 2026e
+                  ("25.16.0", "2026e")], "<=2025b")(version)  # 25.19.0, 26.0.0 = Chrome 158, still 2026e
 
 
 def sparticuz_chromium(version):
@@ -180,7 +181,7 @@ RULES = {
             "has 2026f yet (46.0.0-alpha.12 does). Fix: the newest point release of 43, 44 or 45; 42 and older get no more updates."),
         "puppeteer": (puppeteer, "the Chrome it downloads at install, pinned per release "
             "(read from each Chrome for Testing build's icudtl.dat): 24.19.0 to 24.42.x 2025b, "
-            "24.43.0 to 25.11.x 2025c, 25.12.0 to 25.15.x 2026c, 25.16.0 to 25.19.0 2026e (Havana wrong). "
+            "24.43.0 to 25.11.x 2025c, 25.12.0 to 25.15.x 2026c, 25.16.0 to 26.0.0 2026e (Havana wrong). "
             "No release has 2026f yet. Not if you skip the download or point it at another Chrome. "
             "Fix: 25.16.0 or newer, or channel/executablePath to an updated Chrome."),
         "@sparticuz/chromium": (sparticuz_chromium, "its own copy, built into the Chromium binary "

@@ -242,8 +242,8 @@ def test_puppeteer_pins(tmp_path):
     assert pp("25.16.0") == "2026e"
     assert pp("25.18.1") == "2026e"
     assert pp("25.19.0") == "2026e"  # Chrome 158.0.8127.88, ICU pin read 2026-11-26
-    assert pp("25.19.1") is None
-    assert pp("26.0.0") is None
+    assert pp("26.0.0") == "2026e"  # Chrome 158.0.8127.91, ICU pin read 2026-12-02
+    assert pp("26.0.1") is None
     assert pp("github:puppeteer/puppeteer") is None
     assert "puppeteer-core" not in lc.RULES["npm"]  # core downloads no browser
     lock = {"lockfileVersion": 3, "packages": {"": {}, "node_modules/puppeteer": {"version": "24.43.1"}}}

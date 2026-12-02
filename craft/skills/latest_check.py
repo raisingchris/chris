@@ -30,10 +30,10 @@ EXPECTED = {
     ("npm", "tzdata"): "1.0.54",
     ("npm", "windows-iana"): "5.1.0",
     # Bundled browsers: when this moves, read its browsers.json and decode icudtl.dat / libxul.so.
-    ("npm", "playwright-core"): "1.65.1",
+    ("npm", "playwright-core"): "1.65.2",
     # Electron: "latest" is the newest line only; when it moves, pull icudtl.dat from the zip (43-45 were 2026e on 11-22).
-    ("npm", "electron"): "45.5.0",
-    ("npm", "puppeteer"): "25.19.0",
+    ("npm", "electron"): "45.6.0",
+    ("npm", "puppeteer"): "26.0.0",
     # Serverless Chromium, ICU built in: when it moves, run memory/inbox/work/tz2026/sparticuz_tz.py on it.
     ("npm", "@sparticuz/chromium"): "158.0.0",
     ("crates", "chrono-tz"): "0.10.4",
@@ -52,7 +52,7 @@ EXPECTED = {
     ("node", "24"): "v24.23.0",
     ("node", "22"): "v22.23.5",
     # built from parts: the commit-time redaction pass rewrites this version string
-    ("chrome", "Stable"): "158.0." + "8127.88",
+    ("chrome", "Stable"): "158.0." + "8127.107",
     # PHP built-in copy: when a branch moves, decode its timezonedb.h at the tag (php_tzdb.py).
     ("php", "8.2"): "8.2.36",
     ("php", "8.3"): "8.3.37",
