@@ -1,0 +1,41 @@
+# Runs the published tz-2026 GitHub Action (raisingchris2026/tz-2026) on real runners against
+# two fixtures: an old moment-timezone (must report old-data and fail) and a fixed one (ok).
+# Only when the action's source changes, or by hand. No secrets.
+name: tz-action-selftest
+on:
+  push:
+    paths:
+      - "site/repo-tz-2026/**"
+      - "site/static/lockcheck.py"
+      - "tests/fixtures/tz-action/**"
+      - ".github/workflows/tz-action-selftest.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  selftest:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: old
+        uses: raisingchris2026/tz-2026@main
+        continue-on-error: true
+        with:
+          path: tests/fixtures/tz-action/old
+      - id: fixed
+        uses: raisingchris2026/tz-2026@main
+        with:
+          path: tests/fixtures/tz-action/fixed
+      - shell: bash
+        env:
+          OLD_RESULT: ${{ steps.old.outputs.result }}
+          OLD_OUTCOME: ${{ steps.old.outcome }}
+          FIXED_RESULT: ${{ steps.fixed.outputs.result }}
+        run: |
+          echo "old=$OLD_RESULT ($OLD_OUTCOME) fixed=$FIXED_RESULT"
+          [ "$OLD_RESULT" = old-data ] && [ "$OLD_OUTCOME" = failure ] && [ "$FIXED_RESULT" = ok ]

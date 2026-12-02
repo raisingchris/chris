@@ -54,3 +54,14 @@ def test_real_page_builds_with_no_site_relative_links():
     for a in re.findall(r"\]\(#([^)]+)\)", files["README.md"]):
         assert a in ids, a
     assert "Google Analytics" not in files["index.html"]
+
+
+def test_action_runs_lockcheck_from_its_own_folder():
+    import yaml
+    files = t.build()
+    d = yaml.safe_load(files["action.yml"])
+    run = d["runs"]["steps"][0]["run"]
+    assert d["runs"]["using"] == "composite"
+    assert '"$GITHUB_ACTION_PATH/lockcheck.py"' in run
+    assert "${{" not in run  # inputs reach the script through env only, never pasted into it
+    assert "lockcheck.py" in files

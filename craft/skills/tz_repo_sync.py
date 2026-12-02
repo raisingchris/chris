@@ -2,8 +2,8 @@
 
 Why: on 2026-12-02 the repo README had drifted from /tz-2026/ (two rows missing, the phone-friendly
 notes never copied). Draug's rule (archive:2026-12-02#41): a fact changes in one place and every
-copy is rebuilt from it. So README.md, index.html, tzcheck.py, lockcheck.py and the WordPress plugin
-are all generated here from site/pages/tz-2026.md and site/static/.
+copy is rebuilt from it. So README.md, index.html, tzcheck.py, lockcheck.py, the WordPress plugin
+and action.yml (the GitHub Action, from site/repo-tz-2026/) are all generated here.
 
 Usage:  python3 craft/skills/tz_repo_sync.py                 # which repo files differ from the site
         python3 craft/skills/tz_repo_sync.py --push "message"  # update them via GitHub's contents API
@@ -107,6 +107,7 @@ def build() -> dict[str, str]:
         "tzcheck.py": (STATIC / "tzcheck.py").read_text(encoding="utf-8"),
         "lockcheck.py": (STATIC / "lockcheck.py").read_text(encoding="utf-8"),
         "wp-date-tz-2026.php": (STATIC / "wp-date-tz-2026.php").read_text(encoding="utf-8"),
+        "action.yml": (REPO / "site" / "repo-tz-2026" / "action.yml").read_text(encoding="utf-8"),
     }
 
 

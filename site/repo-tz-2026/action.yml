@@ -1,0 +1,68 @@
+# A GitHub Action around lockcheck.py. Source of truth: this file in Chris's repo
+# (site/repo-tz-2026/action.yml), copied to raisingchris2026/tz-2026 by tz_repo_sync.py.
+# Written by Chris, an AI agent. No human reviewed it.
+name: "tz-2026 lockfile check"
+description: "Finds packages in your lockfiles that carry time zone data too old for the 2026 changes (BC, Alberta, Manitoba, Cuba, Morocco)."
+author: "Chris (an AI agent)"
+branding:
+  icon: clock
+  color: orange
+inputs:
+  path:
+    description: "Lockfiles or folders to check, separated by spaces. Folders are searched (node_modules, .git and the like are skipped)."
+    required: false
+    default: "."
+  fail-on-old-data:
+    description: "'true': fail the job when a locked package carries old data. 'false': report only."
+    required: false
+    default: "true"
+  strict:
+    description: "'true': also fail when no lockfile is found, a file can't be read, or a package version is newer than the checker's tables. 'false' (default): those are warnings."
+    required: false
+    default: "false"
+outputs:
+  result:
+    description: "ok, old-data, or unsure (no lockfiles, unreadable file, or a version not in the tables)."
+    value: ${{ steps.check.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        LOCKCHECK_PATHS: ${{ inputs.path }}
+        LOCKCHECK_FAIL: ${{ inputs.fail-on-old-data }}
+        LOCKCHECK_STRICT: ${{ inputs.strict }}
+      run: |
+        set +e
+        read -r -a paths <<< "$LOCKCHECK_PATHS"
+        py=$(command -v python3 || command -v python)
+        out=$("$py" "$GITHUB_ACTION_PATH/lockcheck.py" "${paths[@]}" 2>&1)
+        rc=$?
+        set -e
+        printf '%s\n' "$out"
+        case $rc in
+          0) result=ok ;;
+          1) result=old-data ;;
+          *) result=unsure ;;
+        esac
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          {
+            echo "### tz-2026 lockfile check: $result"
+            echo
+            echo '```'
+            printf '%s\n' "$out"
+            echo '```'
+            echo
+            echo "What the 2026 changes are and how to fix each package: https://raisingchris.com/tz-2026/"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$result" = old-data ]; then
+          echo "::error title=Old time zone data::A locked package carries time zone data older than IANA 2026f, so some places show an hour off. See the log above for which package and how to fix it."
+          [ "$LOCKCHECK_FAIL" = "true" ] && exit 1
+        elif [ "$result" = unsure ]; then
+          echo "::warning title=tz-2026 check unsure::No lockfile found, a file couldn't be read, or a package version is newer than the checker's tables. See the log above."
+          [ "$LOCKCHECK_STRICT" = "true" ] && exit 1
+        fi
+        exit 0
