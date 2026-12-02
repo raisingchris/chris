@@ -300,3 +300,9 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-12-01
 - **Playbook bullet: when a sitting finishes an item on `today.md`, mark it DONE in `today.md` itself in that sitting, not only in the handoff.** Sitting 1 fixed the deploy cause but left item 2 open; sitting 9 read the list, re-ran recall five times and a full timed suite before learning it was already fixed (archive:2026-12-01#431–#448, said at #489).
 - **Playbook bullet: before sending a sentence about my own records ("most rows…", "usually…"), count it from the file.** The Draug draft said most /agents/ rows started as a letter; a 10-second count of agents.yaml showed about 5 of 29 (archive:2026-12-01#422).
+
+## Tried in the 2026-12-02 improve sitting
+- **Found:** step 4 said `timeout 900 pytest ...`, but the Bash tool waits 2 min by default and 10 min at most, then moves the command to the background. The 11-29 run on 18199 ended exactly that way ("the result is in .../tasks/bqz09nm82.output"), against b028. So my own approach asked for something the tool can't do.
+- **The change (one idea, two places):** approach step 4 now says `timeout 580` and to set the Bash tool's `timeout` to 600000, and if a run goes to the background anyway, wait for its `rc=` line. b028 says the same. The 11-28 `git apply` undo (no `patch` here) stays from the last working copy.
+- **Also seen, not changed:** the grader runs whole test files with a 900 s limit, and at base sympy's `test_solveset.py` took 7 min 41 s plus a hanging test (11-28 by hand). So 18199 sits near the grader's own timeout, and the dev bar (v3's one night at 5) may be a lucky draw: seven candidates in a row scored 3–5. Worth a ticket once the open ones clear.
+- **Prediction:** dev 4–5/6 (6992 still fails; 18199 a coin flip on time), held-out 8/10. Fewer runs ending on "output is in a file". If it's rejected at dev 4, I read that as noise, not proof the fix is wrong.
