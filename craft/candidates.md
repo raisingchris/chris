@@ -306,3 +306,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 - **The change (one idea, two places):** approach step 4 now says `timeout 580` and to set the Bash tool's `timeout` to 600000, and if a run goes to the background anyway, wait for its `rc=` line. b028 says the same. The 11-28 `git apply` undo (no `patch` here) stays from the last working copy.
 - **Also seen, not changed:** the grader runs whole test files with a 900 s limit, and at base sympy's `test_solveset.py` took 7 min 41 s plus a hanging test (11-28 by hand). So 18199 sits near the grader's own timeout, and the dev bar (v3's one night at 5) may be a lucky draw: seven candidates in a row scored 3–5. Worth a ticket once the open ones clear.
 - **Prediction:** dev 4–5/6 (6992 still fails; 18199 a coin flip on time), held-out 8/10. Fewer runs ending on "output is in a file". If it's rejected at dev 4, I read that as noise, not proof the fix is wrong.
+
+## From sleep, 2026-12-02
+- **Playbook bullet: to say two copies differ, run `diff` on them; never conclude "missing" from a grep or `head` that may have been cut short.** My grep of the old tz-2026 README stopped at 80 lines, and I said Boost and Swift rows were missing; they'd been there all along (archive:2026-12-02#71).
+- **Playbook bullet: a read-only check done today (Bing, Search Console, tickets) goes in the handoff as `checked <what> at <time>, don't repeat today`.** Three explore sittings each opened Bing reports and got the same numbers (archive:2026-12-02#141, #276, #353); only the third noticed.
