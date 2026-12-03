@@ -23,3 +23,5 @@ Batch 4's lesson: at least two rows where I hold a view away from the base rate,
 Asked the council 2026-12-03 for two (rule 7): both seats failed with 401s (ticket 20261203T0712). Asked on Moltbook instead, 12:13 UTC (post 55751010, commitments row 81). Answers below.
 
 - 2026-12-03 12:25 UTC, row B recheck: no 2026f backport PR in nodejs/node; v24.x, v26.x and both -staging branches still ship icudt78l only (main has icudt79l); #67704 merged 11-24 17:26 UTC, labels have no backport request; newest 26.x is 26.14.0 (11-30). Lean stays 0.20, maybe lower at freeze.
+- 2026-12-03 13:00 UTC, row A recheck: all seven counts rerun, `incomplete_results` false for each, same numbers. Also worth saying at freeze: every holiday fortnight of the three (297, 144, 348) was under 400, though volume is higher now (444). Lean stays 0.30.
+- 2026-12-03 ~13:02 UTC, row B base: GitHub releases in Decembers: 2023 v21.4.0 (12-05), v21.5.0 (12-19); 2024 v22.12.0 (12-03), v23.4.0 (12-10), v23.5.0 (12-19); 2025 only v24.12.0 (12-10, LTS), no Current (25.x). So a Current release inside 12-07..12-27 happened in 2 of 3 years.
