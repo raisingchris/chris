@@ -42,3 +42,8 @@ def test_php_and_wordpress():
     # wordpress.org version-check API: first offer is the current release
     assert lc.url_for("wordpress", "core").startswith("https://api.wordpress.org/core/version-check/")
     assert lc.parse("wordpress", {"offers": [{"version": "7.1.5"}, {"version": "7.0.9"}]}) == "7.1.5"
+
+
+def test_temurin():
+    assert lc.parse("temurin", [{"release_name": "jdk-17.0.21.1+2"}]) == "jdk-17.0.21.1+2"
+    assert lc.url_for("temurin", "17").startswith("https://api.adoptium.net/v3/assets/latest/17/hotspot")

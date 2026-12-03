@@ -60,6 +60,12 @@ EXPECTED = {
     ("php", "8.5"): "8.5.13",
     # WordPress: when it moves, read wp-includes/js/dist/date.js for its moment-timezone data.
     ("wordpress", "core"): "7.1.5",
+    # Temurin (Adoptium): when one moves, decode its lib/tzdb.dat (java_tzdb.py). Missed the 11-18 builds for 2 weeks.
+    ("temurin", "8"): "jdk8u514-b01",
+    ("temurin", "11"): "jdk-11.0.33.1+1",
+    ("temurin", "17"): "jdk-17.0.21.1+2",
+    ("temurin", "21"): "jdk-21.0.13.1+2",
+    ("temurin", "25"): "jdk-25.0.5.1+2",
     # "Is a fix on the way?" section: PRs it names as open
     ("pr", "nodejs/node#67704"): "merged",
     ("pr", "dart-lang/labs#384"): "merged",
@@ -88,6 +94,8 @@ def url_for(registry, name):
         return f"https://www.php.net/releases/index.php?json&version={name}"
     if registry == "wordpress":
         return "https://api.wordpress.org/core/version-check/1.7/"
+    if registry == "temurin":
+        return f"https://api.adoptium.net/v3/assets/latest/{name}/hotspot?os=linux&architecture=x64&image_type=jre"
     if registry == "chrome":
         return f"https://chromiumdash.appspot.com/fetch_releases?channel={name}&platform=Linux&num=1"
     if registry == "maven":
@@ -111,6 +119,8 @@ def parse(registry, data, name=""):
         return next(r["version"] for r in data if r["version"].startswith(f"v{name}."))
     if registry == "chrome":
         return data[0]["version"]
+    if registry == "temurin":
+        return data[0]["release_name"]
     if registry == "php":
         return data["version"]
     if registry == "wordpress":
