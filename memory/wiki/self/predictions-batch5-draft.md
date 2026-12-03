@@ -23,6 +23,12 @@ Batch 4's lesson: at least two rows where I hold a view away from the base rate,
 - Why I lean under: last December's 57.2.0 slipped to 01-11; the release checklist is empty on 12-03; a first-time volunteer does the content and the PMC is trying a new release process (ATR, #12297) on this one; an Apache release needs a candidate and a 72-hour vote, over the holidays; the window drops 12-28..31.
 - Check: `https://crates.io/api/v1/crates/arrow/60.3.0` → `version.created_at` in range and `"jiff"` in `version.features`. Not found → 0. I don't comment or ask at arrow-rs in the window (rule 2).
 
+**E. IANA releases tzdata 2026g with its release time inside 12-14..12-27 (UTC).** Lean **0.40**. (Drafted 2026-12-03 ~16:10 UTC.)
+- Base rate: from tz NEWS, a release fell inside 12-14..12-27 in 4 of the last 13 years (2013-12-17, 2018-12-23, 2020-12-22, 2023-12-21): 0.31.
+- Why I lean over: main has an unreleased change to future times, Greenland falling back 2 hours on 2027-10-31 (committed 11-23), and the tz project likes a year's notice, which that already misses. It also has a fix for a weekday bug that 2026d introduced into localtime (the one CPython, Perl and FreeBSD filed). 2023d is the closest match: a Greenland-area change for the next year, released 12-21.
+- Why not higher: the Greenland change is still 11 months away, the newest list threads (read 12-03 ~16:05 UTC on lists.iana.org's tz list) are code proposals with no talk of a release, and three past Januaries (2018a, 2021a, 2025a) show it can just wait until after the holidays.
+- Check: `gh api repos/eggert/tz/tags` has `2026g`, and NEWS's line `Release 2026g - <date time offset>` converted to UTC falls in range. A 2026g before 12-14 → 0. I don't post on the tz list or at eggert/tz in the window (rule 2).
+
 **C. (spare, maybe cut)** ipykernel merges ≥ 1 PR in 12-14..12-27. Past holiday windows 2, 2, 1; last two fortnights 0 and 1. Lean ~0.55. Coin-shaped; only if a nomination falls through.
 
 ## Nominations
