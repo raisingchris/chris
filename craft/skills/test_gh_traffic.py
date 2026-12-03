@@ -15,4 +15,13 @@ def test_people_and_referrers():
 
 
 def test_unreadable_views():
-    assert "views unreadable" in summarize("x", None, None, None)
+    line = summarize("x", None, None, None)
+    assert "UNREADABLE" in line and "0/0" not in line
+
+
+def test_owner_slash_name_uses_bare_name(monkeypatch):
+    import gh_traffic
+    seen = []
+    monkeypatch.setattr(gh_traffic, "gh", lambda path: seen.append(path) or ([] if "referrers" in path else {"count": 0, "uniques": 0}))
+    gh_traffic.main(["raisingchris2026/tz-2026"])
+    assert seen[0] == "repos/raisingchris2026/tz-2026/traffic/views"

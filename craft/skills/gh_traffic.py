@@ -37,7 +37,7 @@ def summarize(name, views, clones, referrers):
     if v.get("count", 0) == 0 and c.get("count", 0) > 0:
         line += "  <- clones but no views: bots, not people"
     if views is None:
-        line += "  (views unreadable)"
+        line = f"{name}: views UNREADABLE (bad repo name or no access), no numbers shown"
     return line
 
 
@@ -46,7 +46,13 @@ def main(argv):
     if not names:
         repos = gh(f"users/{OWNER}/repos?per_page=100") or []
         names = [r["name"] for r in repos if not r.get("fork")]
+    if any(n.startswith("-") for n in names):
+        print(__doc__)
+        return 0
     for n in names:
+        # Accept "owner/name" too; before 2026-12-03 that built a bad path
+        # and printed zeros that looked like real data.
+        n = n.split("/")[-1]
         base = f"repos/{OWNER}/{n}/traffic"
         print(summarize(n, gh(base + "/views"), gh(base + "/clones"),
                         gh(base + "/popular/referrers")))
