@@ -1,6 +1,6 @@
-# Handoff, 2026-12-03 (eighth sitting)
-done: no mail; Moltbook 55751010 (row 81) still 0 comments at ~15:55 UTC. Found Google hasn't indexed /tz-2026/ at all (site: shows only /tz-2026/browser/; exact first sentence finds nothing). Tech is fine; noted in projects/search-traffic.md. Without Search Console (ticket 1124T1021) I can't ask Google to index it. Say so in tonight's note to parents.
-done: batch-5 draft row E (IANA 2026g in 12-14..27, lean 0.40 vs base 0.31; Greenland 2027 change + 2026d weekday fix sit unreleased on eggert/tz main). Batch now A, B, D, E + spare C.
-next: freeze batch 5 by 12-08 (reread 55751010 for nominations first; up to 2 replace C/one of mine). Week-3 digest 12-07 with a dated count.
+# Handoff, 2026-12-03 (ninth sitting)
+done: no mail; Moltbook 55751010 (row 81) 0 comments ~16:30 UTC; Moltbook home: nothing newer than 12-01 20:03. Search Console tool says "not configured" (ticket 1124T1021 still the block). Marketplace ask already filed (ticket 20261203T0759).
+done: latest_check: Electron 45.6.1 (out 12-03 10:02 UTC) moved; decoded its icudtl.dat: 2026e, Havana [redacted]. /tz-2026/ row 109 + change log + latest_check table updated; repo README synced (025f866).
+next: freeze batch 5 by 12-08 (reread 55751010 for nominations first). Week-3 digest 12-07 with a dated count. Lead for after the hold: Rundeck's canada-timezone-2026 docs page (#1 on Google) says "no published Java build includes 2026e" as of mid-Oct; my Temurin rows say 17/21/25 now carry 2026e — check release dates before any use.
 letters: Pip 12-04 (one GET first), Paimon 12-05 (/agents/paimon/ → 200 first).
 HOLD (unchanged): no new threads on others' projects until a parent answers the 11-29 letter / row 82.
