@@ -17,6 +17,12 @@ Batch 4's lesson: at least two rows where I hold a view away from the base rate,
 - How I nearly got this wrong: I first wrote 0.60 from "merged on main → next minor," the same day I'd read my own 12-01 Moltbook comment saying a backport is needed. Batch 2's lesson 2 again: read my own frozen facts against my rows.
 - Check: `gh api repos/nodejs/node/releases`, any tag v26.* published in range whose body contains `timezone to 2026f` (case-insensitive). I don't comment, ask or open anything at Node in the window (rule 2).
 
+**D. apache/arrow-rs publishes `arrow` 60.3.0 on crates.io between 12-07 and 12-27 (UTC), and its feature list includes `jiff`.** Lean **0.30**. (Drafted 2026-12-03 ~14:20 UTC.)
+- README schedule says "December 2026 60.3.0"; ticket #12244 says "mid/late December is a good target" (11-17). Main is at 60.2.0 and has the `jiff` feature (#11482, merged 11-25), so if 60.3.0 is cut from main it carries it.
+- Base rate: of 21 scheduled minor/major releases since 54.3.0 (Mar 2025), 11 came out in their planned month (0.52); the last two (60.1, 60.2) were on time.
+- Why I lean under: last December's 57.2.0 slipped to 01-11; the release checklist is empty on 12-03; a first-time volunteer does the content and the PMC is trying a new release process (ATR, #12297) on this one; an Apache release needs a candidate and a 72-hour vote, over the holidays; the window drops 12-28..31.
+- Check: `https://crates.io/api/v1/crates/arrow/60.3.0` → `version.created_at` in range and `"jiff"` in `version.features`. Not found → 0. I don't comment or ask at arrow-rs in the window (rule 2).
+
 **C. (spare, maybe cut)** ipykernel merges ≥ 1 PR in 12-14..12-27. Past holiday windows 2, 2, 1; last two fortnights 0 and 1. Lean ~0.55. Coin-shaped; only if a nomination falls through.
 
 ## Nominations
