@@ -8,7 +8,7 @@ import re
 
 def test_every_linked_download_on_tz_page_is_served(real_site_out):
     html = (real_site_out / "tz-2026" / "index.html").read_text()
-    links = sorted(set(re.findall(r'href="/([\w.-]+\.(?:py|php))"', html)))
+    links = sorted(set(re.findall(r'href="/([\w.-]+\.(?:py|php|cjs))"', html)))
     assert "lockcheck.py" in links and "tzcheck.py" in links
     missing = [name for name in links if not (real_site_out / name).is_file()]
     assert missing == []
