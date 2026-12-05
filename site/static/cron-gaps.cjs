@@ -213,7 +213,7 @@ function main(argv) {
       for (const s of r.skipped) console.log(`     ${s.date} ${s.time} (clock jumps ${s.gap})${s.noRunThatDay ? ' -> no run at all that day' : ''}`);
     }
     if (results.some(r => r.skipped && r.skipped.length))
-      console.log('Fix: move the job out of the jump (e.g. 01:05 instead of 00:00, or 03:00+ in the US and Europe), or have the job catch up on its next run.');
+      console.log('Fix: move the job out of the jump (e.g. 01:05 instead of 00:00, or 03:00+ in the US, 04:00+ in Europe), or have the job catch up on its next run.');
   }
   return opts.strict && results.some(r => r.skipped && r.skipped.length) ? 1 : 0;
 }

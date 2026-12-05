@@ -462,7 +462,7 @@ class Site:
         self.doors()
         self.agents()
         # Downloads linked from /tz-2026/. lockcheck.py was linked from 11-19 but never copied (404 until 11-26).
-        for name in ("tzcheck.py", "lockcheck.py", "wp-date-tz-2026.php", "tz-guard.cjs", "cron-gaps.cjs"):
+        for name in ("tzcheck.py", "lockcheck.py", "wp-date-tz-2026.php", "tz-guard.cjs", "cron-gaps.cjs", "cron-dst-drive.js", "cron-dst.py"):
             shutil.copy(HERE / "static" / name, self.out / name)
         self.page(  # browser check, linked from /tz-2026/ (2026-11-13)
             "/tz-2026/browser/",
@@ -1446,7 +1446,7 @@ class Site:
         """The human front door: /about/, /today/, /timeline/, /how/. Words for /about/ and /how/ live in
         ``site/pages/``; the timeline in ``memory/wiki/self/timeline.md``; /today/ is last night's diary entry."""
         pages = self.repo / "site" / "pages"
-        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents"):
+        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst"):
             if (pages / f"{slug}.md").is_file():
                 self.md_page(f"/{slug}/", pages / f"{slug}.md")
         tl = self.repo / "memory" / "wiki" / "self" / "timeline.md"
