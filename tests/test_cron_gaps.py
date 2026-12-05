@@ -77,3 +77,20 @@ def test_parser_shapes():
     assert json.loads(lines[0]) == [[0], [0, 20, 40], [9, 13, 17], [1, 2, 3], [1, 5], True]
     assert json.loads(lines[1]) == [[0], [0]]
     assert lines[2] == "uses L, W or #"
+
+
+@needs_node
+def test_repeated_hour_lists_lost_second_pass_for_many_per_day_jobs_only():
+    """Fall back (added 2026-12-05): OpenClaw on croner 10.0.1 runs a repeated hour once.
+    Checked against OpenClaw's own code by crosscheck-repeats.mjs (0 mismatches)."""
+    r = run(["0 * * * *", "America/New_York", "--from", "2027-01-01", "--days", "365", "--json", "--strict"])
+    assert r.returncode == 1, r.stderr  # the spring gap still counts for --strict
+    job = json.loads(r.stdout)["jobs"][0]
+    assert [(s["date"], s["time"], s["repeat"]) for s in job["notRepeated"]] == [("2027-11-07", "01:00", "01:00-02:00")]
+    # once a day: running once is the point, so nothing listed
+    r = run(["30 1 * * *", "America/New_York", "--from", "2027-01-01", "--json"])
+    assert json.loads(r.stdout)["jobs"][0]["notRepeated"] == []
+    # a repeat alone doesn't fail --strict
+    r = run(["*/15 1 * * *", "Europe/London", "--from", "2027-06-01", "--days", "200", "--strict"])
+    assert r.returncode == 0, r.stdout
+    assert "~~ " in r.stdout and "2027-10-31 01:45, second time" in r.stdout

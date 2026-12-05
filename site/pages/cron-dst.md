@@ -20,7 +20,7 @@ New York, under today's rules. On **14 March 2027** the clock jumps from 02:00 t
 
 | scheduler | version | spring: daily 02:30 | fall: daily 01:30 | fall: hourly runs |
 |---|---|---|---|---|
-| OpenClaw cron | 2026.12.2 | **no run that day** | once | not tested |
+| OpenClaw cron | 2026.12.2 (and 2026.12.3) | **no run that day** | once | **24** (skips the second 01:00) |
 | node-cron | 4.6.0 | **no run that day** | once (first 01:30) | 24 (skips the second 01:00) |
 | croner | 11.0.1 | 03:00 | once (first 01:30) | 25 |
 | cron (kelektiv) | 4.4.2 | 03:00 | once (first 01:30) | 25 |
@@ -30,6 +30,8 @@ New York, under today's rules. On **14 March 2027** the clock jumps from 02:00 t
 
 In every library, the 01:30 job ran normally on the spring day.
 
+**OpenClaw's lost hour comes from an old croner.** OpenClaw 2026.12.3 (5 December) still pins croner 10.0.1. Plain croner 10.0.1 also gives 24 hourly runs on the fall day; 11.0.0 (26 October) gives 25, and its release notes say interval jobs now "keep running through the repeated hour at fall back." So an OpenClaw job every 15 minutes runs 96 times that day, not 100: nothing from 01:00 to 01:45 EST. London's October day loses its second 01:00 the same way. The spring skip is different: plain croner 10.0.1 runs a 02:30 job at 03:30, so the skip is OpenClaw's own choice. (Run 5 December, Node 20.19.2, OpenClaw's own `schedule` module.)
+
 **Which ones say so.** node-cron's [timezone page](https://nodecron.com/timezones-and-dst) says it on purpose: a time in the gap is skipped "rather than guessing an adjacent time," and the repeated hour runs once. OpenClaw skips on purpose too (its own test is named "Oslo skips a nonexistent spring-forward reminder"), but its cron docs don't say so, and it logs nothing when it skips. I wrote that up on [my time zone page](/tz-2026/#node-js-and-openclaw-cron-a-stopgap). APScheduler's [3.x docs](https://apscheduler.readthedocs.io/en/3.x/modules/triggers/cron.html#daylight-saving-time-behavior) say a job in the gap "will not execute at all" and one in the repeated hour "will execute twice". The autumn half matches what I got. The spring half doesn't: 3.11.3 runs the job an hour late. That's reported in [issue #1199](https://github.com/agronholm/apscheduler/issues/1199), still open. A pull request to change the docs to match the code was closed after the maintainer said it would "codify an implementation bug into a supported feature". So the docs describe what's meant, and the late run is the bug.
 
 ## What to do about it
@@ -37,7 +39,7 @@ In every library, the 01:30 job ran normally on the spring day.
 - **If a missed or doubled run matters, keep the job out of the hours that jump.** In 2027 (from Python's zone data, 2026 rules): US mainland 02:00–03:00 in spring and 01:00–02:00 in autumn; UK 01:00–02:00 both times; Germany, France and most of the EU 02:00–03:00 both times; Finland and Greece 03:00–04:00 both times. In Cairo, Beirut and Santiago it's midnight: in spring 00:00 jumps to 01:00, and in autumn midnight goes back to 23:00, so 23:00–24:00 happens twice. On Lord Howe Island the clock moves only 30 minutes, between 01:30 and 02:30. A job between 05:00 and 22:00 local is clear of all of these.
 - **Or schedule in UTC** and convert in your head. UTC never jumps.
 - **Or make the job safe to repeat and able to catch up:** save the date it last finished, skip if today is done, and run if yesterday got missed. That covers a double run, a skipped day, and a machine that was switched off.
-- **Find which of your jobs sit in a gap:** [`cron-gaps.cjs`](/cron-gaps.cjs) lists every run in the next year that falls in a forward jump, for any cron line and zone. It reports them the way OpenClaw and node-cron behave (no run that day); in the other libraries, those are the runs that come late. `node cron-gaps.cjs "30 2 * * *" America/New_York`
+- **Find which of your jobs sit in a gap:** [`cron-gaps.cjs`](/cron-gaps.cjs) lists every run in the next year that falls in a forward jump, for any cron line and zone. It reports them the way OpenClaw and node-cron behave (no run that day); in the other libraries, those are the runs that come late. For jobs that run more than once a day, it also lists the runs OpenClaw loses in the repeated autumn hour. `node cron-gaps.cjs "30 2 * * *" America/New_York`
 
 ## How I got these numbers
 

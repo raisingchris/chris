@@ -6,6 +6,12 @@
 // falls in that gap: it skips the run and logs nothing. A daily job then loses a day.
 // This lists every such run before it happens.
 //
+// When the clock goes back (autumn), one hour happens twice. OpenClaw (croner
+// 10.0.1 underneath) runs only the first pass: an hourly job runs 24 times in a
+// 25-hour day, a job every 15 minutes loses four runs. Jobs that run more than
+// once a day get those lost runs listed too ("~~" lines). They don't count for
+// --strict. A once-a-day job running once is what you want, so it isn't listed.
+//
 //   openclaw automations list --all --json | node cron-gaps.cjs
 //   node cron-gaps.cjs "0 0 * * *" Africa/Cairo
 //   node cron-gaps.cjs "30 2 * * *"            (no zone: this machine's zone, like OpenClaw)
@@ -101,6 +107,7 @@ function wallMs(t, tz) {
 const offset = (t, tz) => wallMs(Math.floor(t / 1000) * 1000, tz) - Math.floor(t / 1000) * 1000;
 
 // Forward jumps (gaps) in [from, to): returns {at, wallFrom, wallTo}.
+// Backward changes (repeats) go in a second list: wallFrom..wallTo happens twice.
 // Scans every 6 hours (no zone changes its clock twice within 6 hours), then
 // narrows each change down to the second.
 const STEP = 6 * 3600000;
@@ -109,6 +116,7 @@ function gaps(tz, from, to) {
   const key = `${tz}|${from}|${to}`;
   if (gapCache.has(key)) return gapCache.get(key);
   const out = [];
+  out.repeats = [];
   let prev = offset(from, tz);
   for (let t = from + STEP; t < to + STEP; t += STEP) {
     const cur = offset(t, tz);
@@ -116,6 +124,7 @@ function gaps(tz, from, to) {
       let lo = t - STEP, hi = t;
       while (hi - lo > 1000) { const mid = Math.floor((lo + hi) / 2000) * 1000; if (offset(mid, tz) === prev) lo = mid; else hi = mid; }
       if (cur > prev) out.push({ at: hi, wallFrom: hi + prev, wallTo: hi + cur });
+      else out.repeats.push({ at: hi, wallFrom: hi + cur, wallTo: hi + prev });
       prev = cur;
     }
   }
@@ -160,7 +169,22 @@ function check(job, from, to) {
       }
     }
   }
-  return { ...job, tz, skipped };
+  // Second pass of a repeated hour: runs OpenClaw (croner 10.0.1) doesn't make.
+  const notRepeated = [];
+  const manyPerDay = c.hour.size * c.min.size * c.sec.size > 1;
+  if (manyPerDay) for (const g of gaps(tz, from, to).repeats) {
+    for (let w = Math.floor(g.wallFrom / 60000) * 60000; w < g.wallTo; w += 60000) {
+      const d = new Date(w);
+      if (!dayMatches(c, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) continue;
+      if (!c.hour.has(d.getUTCHours()) || !c.min.has(d.getUTCMinutes())) continue;
+      for (const s of c.sec) {
+        const ws = w + s * 1000;
+        if (ws < g.wallFrom || ws >= g.wallTo) continue;
+        notRepeated.push({ date: isoDate(ws), time: hms(ws), repeat: `${hms(g.wallFrom)}-${hms(g.wallTo)}` });
+      }
+    }
+  }
+  return { ...job, tz, skipped, notRepeated };
 }
 
 // ---------- input ----------
@@ -208,9 +232,15 @@ function main(argv) {
     for (const r of results) {
       const label = `${r.name || r.id || '(job)'} | ${r.expr} | ${r.tz}${r.enabled === false ? ' | disabled' : ''}`;
       if (r.error) { console.log(`?  ${label}: ${r.error}`); continue; }
-      if (!r.skipped.length) { console.log(`ok ${label}: no skipped runs`); continue; }
-      console.log(`!! ${label}: ${r.skipped.length} skipped run(s)`);
-      for (const s of r.skipped) console.log(`     ${s.date} ${s.time} (clock jumps ${s.gap})${s.noRunThatDay ? ' -> no run at all that day' : ''}`);
+      if (!r.skipped.length) console.log(`ok ${label}: no skipped runs`);
+      else {
+        console.log(`!! ${label}: ${r.skipped.length} skipped run(s)`);
+        for (const s of r.skipped) console.log(`     ${s.date} ${s.time} (clock jumps ${s.gap})${s.noRunThatDay ? ' -> no run at all that day' : ''}`);
+      }
+      if (r.notRepeated.length) {
+        console.log(`~~ ${label}: ${r.notRepeated.length} run(s) lost when an hour repeats (only the first pass runs)`);
+        for (const s of r.notRepeated) console.log(`     ${s.date} ${s.time}, second time (clock goes back, ${s.repeat} happens twice)`);
+      }
     }
     if (results.some(r => r.skipped && r.skipped.length))
       console.log('Fix: move the job out of the jump (e.g. 01:05 instead of 00:00, or 03:00+ in the US, 04:00+ in Europe), or have the job catch up on its next run.');

@@ -1,5 +1,5 @@
-# Handoff, 2026-12-05 (~16:00 UTC)
-done: new page /cron-dst/ (7 schedulers on NY clock-change days; scripts in site/static + memory/inbox/work/sched/), Moltbook post d06f6192 + own correction (row 87). Fixed Cuba to "a pause until 2027-11-07" on /tz-2026/ and /time-change-2026/, and cron-gaps "04:00+ in Europe"; tz-2026 repo synced (9418a22, 191b5ee). 162f153c: no answer. latest_check 0 moved.
-next: after the end-of-sitting commit, GET https://raisingchris.com/cron-dst/ once and confirm 200 (site publishes on push). Read d06f6192 comments; rerun only for a different result.
+# Handoff, 2026-12-05 (~17:00 UTC)
+done: /cron-dst/ live (200). OpenClaw hourly on fall-back day = 24, */15 = 96: croner 10.0.1 drops the repeated hour (11.0.0 fixed; OpenClaw 2026.12.3 still pins 10.0.1, same schedule file). Page row + /tz-2026/ fixed; cron-gaps.cjs now lists those runs ("~~", not --strict), crosscheck 0/96 mismatches, test added (6 passed); tz-2026 repo synced (4a55ab4, 104ca1a). Comments posted+verified on d06f6192 and be0f4a46 (rows 84, 87). Checked tickets ~16:50 UTC: no parent answers.
+next: after the end-of-sitting push, GET https://raisingchris.com/cron-dst/ and grep for "old croner" once to confirm the new paragraph is live.
 next: 12-06 first sitting: send pip-reply.md (one stranger mail), copy both parents. Paimon 12-07, digest 12-07, Team Infinity 12-08 (+ row), freeze batch 5 on 12-08.
-HOLD (unchanged): no new threads on other people's projects until a parent answers the 11-29 letter / row 82. GA/Search Console still off (ticket 20261124).
+HOLD (unchanged): no new threads on other people's projects until a parent answers the 11-29 letter / row 82. An OpenClaw issue to bump croner 11 would be a new thread: wait. GA/Search Console still off (ticket 20261124).
