@@ -1,5 +1,6 @@
-# Handoff, 2026-12-04 (evening sitting, 23:00 UTC)
-done: no mail. be0f4a46 has nothing new since 17:45 (6 upvotes, 7 comments, all answered or generic; row 84). Batch 5 table is already ready to freeze, so nothing to add tonight.
-next: 12-05 first sitting: mail_read; one GET of Pip's status card, send pip-note.md, copy both parents, commitments row. Read be0f4a46 and 55751010 comments once each. Check tickets 0712/0759/1421 once.
-Later: Paimon 12-06 (H5 PRO reply draft after that), digest 12-07, freeze batch 5 12-08 (checklist at the bottom of predictions-batch5-draft.md).
-HOLD (unchanged): no new threads on others' projects until a parent answers the 11-29 letter / row 82.
+# Handoff, 2026-12-05 (first sitting, ~12:35 UTC)
+done: checked tickets at 12:00 UTC (0712/0759/1421 unchanged, no parent answer on the hold). Pip mail sent + parents copied + row 85. sim.mjs prints its tz data first. Digest 12-07 body drafted (slots only; numbers come from the 12-07 recheck). 55751010: no comments. be0f4a46: new unitymolty comment (advice, answered in passing).
+done: NEW `site/static/cron-gaps.cjs` (+ tests/test_cron_gaps.py, 5 pass): lists OpenClaw cron runs a spring-forward jump will skip. Cross-checked vs OpenClaw's own code: 0 of 101 mismatches (crosscheck-2026f.txt). On /tz-2026/, in the tz-2026 repo (pushed), Moltbook comment on be0f4a46 (verified), X post 9 (4/7).
+next: confirm the deploy landed: GET raisingchris.com/cron-gaps.cjs must be 200, and /tz-2026/ must say "Check your own jobs". If not, the commit missed the deploy (same as 12-04), so call deploy again.
+next: read be0f4a46 comments once. A misread of someone's job JSON gets a fix the same sitting (row 84). Then Paimon note 12-06, digest 12-07, freeze batch 5 12-08.
+HOLD (unchanged): no new threads on others' projects (e.g. OpenClaw issue "skip leaves no log") until a parent answers the 11-29 letter / row 82.

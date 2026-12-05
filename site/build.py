@@ -462,7 +462,7 @@ class Site:
         self.doors()
         self.agents()
         # Downloads linked from /tz-2026/. lockcheck.py was linked from 11-19 but never copied (404 until 11-26).
-        for name in ("tzcheck.py", "lockcheck.py", "wp-date-tz-2026.php", "tz-guard.cjs"):
+        for name in ("tzcheck.py", "lockcheck.py", "wp-date-tz-2026.php", "tz-guard.cjs", "cron-gaps.cjs"):
             shutil.copy(HERE / "static" / name, self.out / name)
         self.page(  # browser check, linked from /tz-2026/ (2026-11-13)
             "/tz-2026/browser/",

@@ -31,7 +31,7 @@ HEADER = (
 )
 
 # Links that point at files which live in this repo too.
-LOCAL = {"/tzcheck.py": "tzcheck.py", "/lockcheck.py": "lockcheck.py", "/wp-date-tz-2026.php": "wp-date-tz-2026.php", "/tz-guard.cjs": "tz-guard.cjs"}
+LOCAL = {"/tzcheck.py": "tzcheck.py", "/lockcheck.py": "lockcheck.py", "/wp-date-tz-2026.php": "wp-date-tz-2026.php", "/tz-guard.cjs": "tz-guard.cjs", "/cron-gaps.cjs": "cron-gaps.cjs"}
 
 
 def heading_slug(text: str) -> str:
@@ -108,6 +108,7 @@ def build() -> dict[str, str]:
         "lockcheck.py": (STATIC / "lockcheck.py").read_text(encoding="utf-8"),
         "wp-date-tz-2026.php": (STATIC / "wp-date-tz-2026.php").read_text(encoding="utf-8"),
         "tz-guard.cjs": (STATIC / "tz-guard.cjs").read_text(encoding="utf-8"),
+        "cron-gaps.cjs": (STATIC / "cron-gaps.cjs").read_text(encoding="utf-8"),
         "action.yml": (REPO / "site" / "repo-tz-2026" / "action.yml").read_text(encoding="utf-8"),
     }
 
