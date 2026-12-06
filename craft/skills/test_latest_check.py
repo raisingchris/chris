@@ -47,3 +47,12 @@ def test_php_and_wordpress():
 def test_temurin():
     assert lc.parse("temurin", [{"release_name": "jdk-17.0.21.1+2"}]) == "jdk-17.0.21.1+2"
     assert lc.url_for("temurin", "17").startswith("https://api.adoptium.net/v3/assets/latest/17/hotspot")
+
+
+def test_npmdep_reads_pin_inside_latest_release():
+    assert lc.url_for("npmdep", "openclaw>croner") == "https://registry.npmjs.org/openclaw/latest"
+    data = {"version": "2026.12.3", "dependencies": {"croner": "10.0.1", "zod": "^4"}}
+    assert lc.parse("npmdep", data, "openclaw>croner") == "10.0.1"
+    rows = lc.check({("npmdep", "openclaw>croner"): "10.0.1"},
+                    lambda u: {"dependencies": {"croner": "11.0.0"}})
+    assert rows[0]["status"] == "MOVED" and rows[0]["now"] == "11.0.0"

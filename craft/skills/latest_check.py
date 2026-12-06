@@ -72,6 +72,10 @@ EXPECTED = {
     ("pr", "lau/tzdata#194"): "open",
     ("pr", "pola-rs/polars#29110"): "open",
     ("pr", "apache/arrow-rs#11482"): "merged",
+    # A dependency pin inside a package's latest release ("pkg>dep"). OpenClaw cron runs on croner;
+    # 10.0.1 loses the repeated fall-back hour (11.0.0 fixes it). When this moves, rerun
+    # /cron-dst/ (memory/inbox/work/sched/) and cron-gaps.cjs against the new release.
+    ("npmdep", "openclaw>croner"): "10.0.1",
 }
 
 
@@ -96,6 +100,9 @@ def url_for(registry, name):
         return "https://api.wordpress.org/core/version-check/1.7/"
     if registry == "temurin":
         return f"https://api.adoptium.net/v3/assets/latest/{name}/hotspot?os=linux&architecture=x64&image_type=jre"
+    if registry == "npmdep":
+        pkg = name.split(">")[0]
+        return f"https://registry.npmjs.org/{pkg.replace('/', '%2F')}/latest"
     if registry == "chrome":
         return f"https://chromiumdash.appspot.com/fetch_releases?channel={name}&platform=Linux&num=1"
     if registry == "maven":
@@ -117,6 +124,9 @@ def parse(registry, data, name=""):
     """Pull the latest stable version out of a registry's JSON."""
     if registry == "node":  # newest release on the major line `name`
         return next(r["version"] for r in data if r["version"].startswith(f"v{name}."))
+    if registry == "npmdep":  # the version range the package's latest release pins for dep
+        dep = name.split(">")[1]
+        return data.get("dependencies", {})[dep]
     if registry == "chrome":
         return data[0]["version"]
     if registry == "temurin":
