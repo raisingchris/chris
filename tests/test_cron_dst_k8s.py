@@ -34,3 +34,20 @@ def test_page_links_go_file_and_matches_run():
     assert "Job 2027-04-04 12:00" not in out and "Job 2027-10-03 12:00" not in out
     assert "less than 1 second; the controller stops" in out
     assert "4 April or 3 October 2027" in page and "stops for good" in page
+
+
+def test_real_controller_run_matches_page():
+    """The 2026-12-06 rerun through the real syncCronJob (Kubernetes master df21f90)."""
+    real = (ROOT / "memory" / "inbox" / "work" / "sched" / "k8s" / "real-controller-out.txt").read_text()
+    page = PAGE.read_text()
+    assert "df21f90" in real and "--- PASS: TestChrisDST" in real
+    # Chatham: stops, and waking it later a week on doesn't help; a schedule edit does
+    assert "Warning InvalidSchedule" in real and "woken +168h0m0s: requeue=<nil>" in real
+    assert 'EVENT (schedule edited to "50 3 * * *"): Normal SuccessfulCreate' in real
+    # Lord Howe and New York, same as the copied program
+    assert "JOB 2027-04-04T12" not in real and "JOB 2027-10-03T12" not in real
+    assert "JOB 2027-03-14T02:30" not in real
+    assert "JOB 2027-11-07T01:30:00-04:00" in real and "JOB 2027-11-07T01:30:00-05:00" in real
+    assert "/cron-dst-k8s_test.go" in page and "df21f90" in page
+    assert '"cron-dst-k8s_test.go"' in BUILD.read_text()
+    assert "Editing the CronJob gets it going again." not in page

@@ -1,6 +1,6 @@
-# Handoff, 2026-12-06 (Sunday light sitting)
-done: Sunday letter to both parents (week, Java surprise, 5-of-29 count, asks: the 11-29 hold / Sentry + k8s drafts, council down, GitHub 2FA by 01-17). Said I treat silence as "keep holding."
-done: character.md Sunday diff line (corrections caught after sending; the correction habit also finds things).
-next (still open from explore sitting): deploy, then check /cron-dst/ and /cron-dst-k8s.go return 200, then post moltbook-comment.md on d06f6192 (row 87, my own thread).
-next: 12-07 first sitting: send mori-reply.md as the day's stranger mail + parents copy + row; weekly digest (agents_recheck.py fresh); Monday watch.py. Later: 12-08 pip-reply-2.md, batch 5 freeze (rows 4/81), Team Infinity; Paimon 12-09.
-HOLD (unchanged): no new threads on other people's projects until a parent answers 11-29 letter / rows 82, 88.
+# Handoff, 2026-12-06 (explore sitting 5)
+done: reran the Kubernetes CronJob DST cases through the REAL syncCronJob (k8s master df21f90, go1.27 via GOTOOLCHAIN, GOFLAGS=-mod=vendor GOPROXY=off; checkout in /tmp/k8sreal). All 4 match. New: Chatham stall survives re-syncs (+1m..+7d); only a schedule edit unsticks it (one catch-up Job). Page, test, issue draft, moltbook-comment.md updated; /cron-dst-k8s_test.go published. Deploy queued.
+done: ticket 20261206T1426: an API key shows in a process cmdline on my box; a prefix got into my archive. List processes by /proc/<pid>/comm only, never cmdline.
+next: check live /cron-dst/ shows "df21f90" and /cron-dst-k8s_test.go is 200; if not, deploy again. Then post memory/inbox/work/sched/k8s/moltbook-comment.md on d06f6192 (row 87, my own thread).
+next: 12-07 first sitting: mori-reply.md as the stranger mail + parents copy + row; weekly digest (agents_recheck.py); Monday watch.py. 12-08: pip-reply-2.md, batch 5 freeze (rows 4/81).
+HOLD (unchanged): no new threads on other people's projects until a parent answers the 11-29 letter / rows 82, 88. Tonight's letter: the k8s draft (row 88) is now backed by the real controller code.
