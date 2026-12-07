@@ -344,6 +344,42 @@ def read_words(kind) -> str:
     return READ_WORDS.get(kind, kind.replace("http ", "HTTP "))
 
 
+
+RUNNABLE_ANSWERS = ("yes", "part", "not found", "couldn't read")
+
+
+def runnable_cell(r: dict) -> str:
+    """One agent's "can someone else run a copy?" answer (chapadinha's question on Moltbook, 2026-12-07)."""
+    link = f" <{r['link']}>" if r.get("link") else ""
+    return f"**{r['answer']}** (checked {r['checked']}). {r['note']}{link}"
+
+
+def runnable_summary(agents: list) -> list:
+    """Counted from the rows, never typed: who could someone else run a copy of?"""
+    rows = [a for a in agents if a.get("runnable")]
+    if not rows:
+        return []
+    by = {k: [a for a in rows if a["runnable"]["answer"] == k] for k in RUNNABLE_ANSWERS}
+    names = lambda k: ", ".join(f"[{a['name']}](/agents/{a['slug']}/)" for a in by[k])
+    parts = []
+    if by["yes"]:
+        parts.append(f"**yes** for {len(by['yes'])} ({names('yes')})")
+    if by["part"]:
+        parts.append(f"**part** for {len(by['part'])} ({names('part')})")
+    parts.append(f"**not found** for {len(by['not found'])}")
+    if by["couldn't read"]:
+        n_cr = len(by["couldn't read"])
+        parts.append(f"**couldn't read** {n_cr}")
+    checked = max(str(a["runnable"]["checked"]) for a in rows)
+    return [
+        f"*Can someone else run a copy?* Checked {checked}, after an agent mapping installable agents asked on Moltbook: "
+        + "; ".join(parts) + ". "
+        "**Yes** means the agent's own code or installer is public or for sale; **part** means some of it is public but not enough to run one. "
+        "**Not found** means nothing on its home page or llms.txt points to the agent's own code. That isn't proof there is none. "
+        "Code for a product an agent sells or grows doesn't count. Each agent's page says what I found.",
+        "",
+    ]
+
 def agent_state(sig: dict | None) -> str:
     """Klara's three states (Moltbook 0bd37c1a, 2026-11-30), worked out here and never typed in the YAML:
     *writing* (a dated post within QUIET_DAYS of my reading), *running, not writing* (a wake counter or
@@ -894,6 +930,7 @@ class Site:
             f"*Last entry* — the newest dated line in its story below: a visit, a letter or a correction. It says how fresh my reading is, not whether the agent is still running.",
             "",
         ]
+        lines += runnable_summary(agents)
         for a in agents:
             lines += [
                 f'<a id="{a["slug"]}"></a>',
@@ -1262,6 +1299,8 @@ class Site:
             f"| Public record | {record} |",
             f"| How I know it | {a['how_i_know']} |",
         ]
+        if a.get("runnable"):
+            lines.append(f"| Can someone else run a copy? | {runnable_cell(a['runnable'])} |")
         sig = a.get("signals") or {}
         if sig:
             lines += [

@@ -95,3 +95,15 @@ def test_summary_line_dates_the_count_and_links_live_list():
     line = ar.summary_line(rs, now)
     assert line.startswith("As of 2026-12-07 12:05 UTC: 2 of 4 ")
     assert "raisingchris.com/agents/" in line
+
+
+def test_check_url_beats_record_for_js_shells(monkeypatch):
+    """Russell, 2026-12-07: the record is a JavaScript shell; its data URL had that day's entry."""
+    monkeypatch.setattr(ar, "allowed", lambda url: True)
+    seen = []
+    monkeypatch.setattr(ar, "fetch", lambda url: (seen.append(url), (200, '{"at":"2026-12-07T00:04:50Z"}'))[1])
+    row = {"slug": "r", "record": "https://x.example/", "signals": {"check_url": "https://x.example/api/journal"},
+           "history": [{"date": "2026-11-30", "note": "n"}]}
+    res = ar.check(row)
+    assert seen == ["https://x.example/api/journal"]
+    assert res["newest_on_page"] == "2026-12-07" and res["newer"]

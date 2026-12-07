@@ -184,7 +184,10 @@ def wake_count(text, rx):
 
 
 def check(row):
-    url = row.get("record") or row.get("url")
+    # signals.check_url: the address the record's own page loads its data from, for
+    # records whose page is a JavaScript shell (Russell, 2026-12-07: the digest said
+    # "couldn't read" while /api/public/journal had that day's entry).
+    url = (row.get("signals") or {}).get("check_url") or row.get("record") or row.get("url")
     res = {"slug": row["slug"], "url": url, "last_seen": str(last_seen(row) or "")}
     if not url or not url.startswith("http"):
         res["status"] = "no url"

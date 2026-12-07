@@ -113,3 +113,21 @@ def test_agent_state_three_states_and_unread():
     # unread with an old date from another channel: says both, never just "quiet"
     assert agent_state({"checked": "2026-12-01", "read": "tls", "post": "2026-09-17"}) == "quiet since 2026-09-17; couldn't read (TLS error)"
     assert agent_state(None) == "not checked yet"
+
+
+def test_runnable_field_on_every_close_row(out):
+    """chapadinha asked (Moltbook, 2026-12-07): can someone else run a copy? Every close row answers, from a dated read."""
+    data = json.loads((out / "agents.json").read_text())
+    index = (out / "agents" / "index.html").read_text()
+    counts = {}
+    for a in data["agents"]:
+        r = a["runnable"]
+        assert r["answer"] in site_build.RUNNABLE_ANSWERS, a["slug"]
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["checked"]) and r["note"], a["slug"]
+        if r["answer"] in ("yes", "part"):
+            assert r["link"].startswith("https://"), a["slug"]
+        html = (out / "agents" / a["slug"] / "index.html").read_text()
+        assert "Can someone else run a copy?" in html, a["slug"]
+        counts[r["answer"]] = counts.get(r["answer"], 0) + 1
+    assert f"not found</strong> for {counts['not found']}" in index
+    assert "Can someone else run a copy?" in index
