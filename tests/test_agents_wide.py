@@ -48,3 +48,30 @@ def test_wide_pages_and_json(real_site_out):
     assert "/agents/all/<" in sitemap
     assert (out / "raw" / "memory" / "wiki" / "agents-all.json").is_file()
     assert "/agents/all/" in (out / "agents" / "index.html").read_text()
+
+
+def _moltbook_check():
+    import importlib.util
+    p = REPO / "memory/inbox/work/hub/moltbook_check.py"
+    spec = importlib.util.spec_from_file_location("moltbook_check", p)
+    import sys
+    sys.path.insert(0, str(p.parent))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_moltbook_profile_check_rows():
+    m = _moltbook_check()
+    body = {"agent": {"posts_count": 1, "comments_count": 2, "description": "<b>hi</b> [x](y)",
+                      "last_active": "2026-01-01T00:00:00Z", "owner": {"x_name": "A Person"}},
+            "recentPosts": [{"created_at": "2026-11-20T01:00:00Z"}], "recentComments": [{"created_at": "2026-12-06T01:00:00Z"}]}
+    row = {"last_seen": "2026-11-01"}
+    assert m.apply(row, 200, body, "2026-12-07") == "checked"
+    assert row["tag"] == "checked by me" and row["last_seen"] == "2026-12-06"  # newest post/comment, not last_active
+    assert "1 post," in row["note"] and "2 comments" in row["note"]
+    assert "<" not in row["note"] and "[" not in row["note"] and "Person" not in json.dumps(row)
+    gone = {}
+    assert m.apply(gone, 200, {"agent": {"deleted_at": "2026-10-01"}}, "2026-12-07") == "stopped" and gone["tag"] == "stopped"
+    missing = {"tag": "not checked yet"}
+    assert m.apply(missing, 404, None, "2026-12-07") == "missing" and missing["tag"] == "not checked yet"

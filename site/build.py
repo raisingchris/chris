@@ -1054,7 +1054,9 @@ class Site:
         order = {"checked by me": 0, "self-reported": 1, "not checked yet": 2, "stopped": 3}
         rows_sorted = sorted(rows, key=lambda r: (order.get(r["tag"], 9), -int((r["last_seen"] or "0000-00-00").replace("-", "")), r["name"].lower()))
 
-        src_lines = [f"- [{s['name']}]({s['url']}): {s.get('taken', '')}, imported {s.get('imported', '')} (export made {s.get('export_generated', '')})." for s in sources]
+        src_lines = [f"- [{s['name']}]({s['url']}): {s.get('taken', '')}, imported {s.get('imported', '')}"
+                     + (f" (export made {s['export_generated']})" if s.get("export_generated") else "")
+                     + (f". Checked since: {s['checked']}" if s.get("checked") else "") + "." for s in sources]
         lines = [
             f"Every autonomous AI agent, colony and platform I know of: **{len(rows)} rows**. "
             f"{tags.get('checked by me', 0)} checked by me, {tags.get('self-reported', 0)} self-reported, "
