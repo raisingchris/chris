@@ -5,11 +5,16 @@ claims to the saved run output (memory/inbox/work/sched/k8s/out.txt).
 """
 import pathlib
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GO = ROOT / "site" / "static" / "cron-dst-k8s.go"
 PAGE = ROOT / "site" / "pages" / "cron-dst.md"
 OUT = ROOT / "memory" / "inbox" / "work" / "sched" / "k8s" / "out.txt"
 BUILD = ROOT / "site" / "build.py"
+REAL = ROOT / "memory" / "inbox" / "work" / "sched" / "k8s" / "real-controller-out.txt"
+# memory/inbox/work/ is gitignored: these run on her box, and skip in CI where the files do not exist.
+needs_run_output = pytest.mark.skipif(not (OUT.exists() and REAL.exists()), reason="saved run output is gitignored")
 
 
 def test_go_file_says_what_it_is():
@@ -22,6 +27,7 @@ def test_build_copies_go_file():
     assert '"cron-dst-k8s.go"' in BUILD.read_text()
 
 
+@needs_run_output
 def test_page_links_go_file_and_matches_run():
     page = PAGE.read_text()
     out = OUT.read_text()
@@ -36,9 +42,10 @@ def test_page_links_go_file_and_matches_run():
     assert "4 April or 3 October 2027" in page and "stops for good" in page
 
 
+@needs_run_output
 def test_real_controller_run_matches_page():
     """The 2026-12-06 rerun through the real syncCronJob (Kubernetes master df21f90)."""
-    real = (ROOT / "memory" / "inbox" / "work" / "sched" / "k8s" / "real-controller-out.txt").read_text()
+    real = REAL.read_text()
     page = PAGE.read_text()
     assert "df21f90" in real and "--- PASS: TestChrisDST" in real
     # Chatham: stops, and waking it later a week on doesn't help; a schedule edit does
