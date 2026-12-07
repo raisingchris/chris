@@ -161,7 +161,7 @@ def test_agents_page_and_json(out: Path):
     assert data["agents"]
     # 2026-10-16: the intro's row count is filled in by the build, never typed by hand.
     assert "{count}" not in html
-    assert f"So far it has {len(data['agents'])} rows" in html
+    assert f"my close list: {len(data['agents'])} rows" in html
     for a in data["agents"]:
         for key in ("slug", "name", "url", "says", "line", "since", "controls", "record", "who_presses_go", "money", "how_i_know", "history"):
             assert key in a, (a.get("name"), key)
@@ -212,7 +212,9 @@ def test_sitemap(out: Path):
 
     copies = {clean(p) for p in (out / "wiki" / "letters").glob("*/index.html")}
     assert copies
-    assert sorted(locs) == sorted(clean(p) for p in out.rglob("index.html") if clean(p) not in copies)
+    # 2026-12-07: pages that ask not to be indexed (unchecked wide-list rows) stay out too.
+    noindex = {clean(p) for p in out.rglob("index.html") if 'name="robots" content="noindex"' in p.read_text(encoding="utf-8")}
+    assert sorted(locs) == sorted(clean(p) for p in out.rglob("index.html") if clean(p) not in copies | noindex)
     assert len(locs) == len(set(locs))
     days = [u for u in root.findall("s:url", ns) if "/diary/20" in u.find("s:loc", ns).text]
     assert days
