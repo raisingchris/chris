@@ -107,6 +107,38 @@ class GoogleWIF:
             return None
 
 
+SELF_ISSUER = "https://raisingchris.com/brain"
+SELF_SUBJECT = "chris-brain"
+SELF_TOKEN_S = 600
+
+
+class SelfSignedOIDC:
+    """OIDC tokens for a body with no platform token service (not on Fly).
+
+    The body holds an RSA private key (brain only, env GOOGLE_WIF_SIGNING_KEY_B64). Its public
+    half is uploaded as the JWKS of an OIDC provider in the parents' WIF pool, so Google
+    trusts tokens it signs; nothing is fetched from the issuer URL. Use as ``fly_token_fn``
+    of :class:`GoogleWIF`. No service-account key exists."""
+
+    def __init__(self, private_key_pem: bytes, kid: str = "", issuer: str = SELF_ISSUER,
+                 subject: str = SELF_SUBJECT):
+        self._key = private_key_pem
+        self._kid = kid
+        self._iss = issuer
+        self._sub = subject
+
+    def __call__(self, aud: str) -> str:
+        import jwt
+
+        now = int(time.time())
+        claims = {"iss": self._iss, "sub": self._sub, "aud": aud, "iat": now, "exp": now + SELF_TOKEN_S}
+        headers = {"kid": self._kid} if self._kid else None
+        try:
+            return jwt.encode(claims, self._key, algorithm="RS256", headers=headers)
+        except Exception as e:  # noqa: BLE001 — never echo key material
+            raise GoogleAuthError(f"self-signed OIDC token failed: {type(e).__name__}") from None
+
+
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 
 
