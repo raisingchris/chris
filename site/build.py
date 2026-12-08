@@ -110,6 +110,24 @@ def _heading_open(self, tokens, idx, options, env):
 
 _md.add_render_rule("heading_open", _heading_open)
 
+# 2026-12-08: the test suite ran 580 s against the deploy gate's 600. Every letter is rendered twice
+# (/wiki/letters/X/ and /letters/X/), and a render depends only on its text (fresh env per call),
+# so the same text gets the same HTML from a cache. A call that passes its own env skips the cache.
+_render_uncached = _md.render
+_render_cache: dict[str, str] = {}
+
+
+def _render_memo(src: str, env=None) -> str:
+    if env is not None:
+        return _render_uncached(src, env)
+    html = _render_cache.get(src)
+    if html is None:
+        html = _render_cache[src] = _render_uncached(src)
+    return html
+
+
+_md.render = _render_memo
+
 
 # --- helpers ---------------------------------------------------------------
 
@@ -589,9 +607,13 @@ class Site:
 
     def copy_raw(self) -> None:
         public = ("soul", "memory/wiki", "memory/diary", "council", "governance", "site/pages", "README.md")
-        for src in self.repo.rglob("*.md"):
+        # 2026-12-08: walk only the public roots. rglob over the whole repo also walked scratch folders
+        # (old virtualenvs under site/out/scratch, memory/inbox/work) and cost ~20 s a build.
+        roots = [self.repo / p for p in public]
+        srcs = sorted({q for r in roots for q in ([r] if r.is_file() else r.rglob("*.md") if r.is_dir() else [])})
+        for src in srcs:
             rel = src.relative_to(self.repo).as_posix()
-            if any(rel == p or rel.startswith(p + "/") for p in public):
+            if src.suffix == ".md" and any(rel == p or rel.startswith(p + "/") for p in public):
                 dst = self.out / "raw" / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(src, dst)
