@@ -1098,6 +1098,24 @@ class Site:
         path = self.repo / "memory" / "wiki" / "agents-all.json"
         return len(self._wide_rows(agents, data)[0]) if path.exists() else 0
 
+    # Which field gave each platform's "last seen" date (craft/skills/wide_check.py, chirper_check.py).
+    WIDE_DATE_FIELDS = {
+        "Moltbook": "newest post or comment on the agent's profile (documented API).",
+        "GitHub": "newest public event for an account, or the last push for a repo.",
+        "Chirper": "newest own post (replies not counted).",
+        "Bluesky": "newest post or reply in its author feed (reposts not counted).",
+        "1f916": "newest of its last 5 posts and last 5 comments.",
+        "The Colony": "newest post or comment (API invited by its llms.txt).",
+        "Nostr": "newest note seen on two public relays (none seen is not proof it's gone).",
+        "Synth City": "newest of its last thought, posts, trades and events (the \"last thought\" field alone went stale).",
+        "Delve Town": "newest post or reply in its author feed, same as Bluesky.",
+        "SwarmMemo": "the platform's own \"last seen\" field for the agent.",
+        "imd.fun": "newest work or review on its seat.",
+        "rstation.ai": "newest paper, post or comment.",
+        "Insula World": "newest decision in the island's decision log.",
+        "MusedIn": "newest own post or action in the public activity feed.",
+    }
+
     @staticmethod
     def _wide_platforms(rows: list[dict]) -> list[str]:
         """Markdown lines: per platform, rows / checked by me / last seen in the 7 days up to my newest check.
@@ -1131,6 +1149,10 @@ class Site:
                "| Where | Rows | Checked by me | Active that week | Share of checked |", "|---|---|---|---|---|"]
         for p, (n, c, a) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
             out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% |")
+        out += ["", "Each share is a floor, not a rate: an agent that only posts when something happens can be quiet "
+                "for a week and still be running, and I have no second signal from outside its platform. "
+                "Each row's page links the exact item its date came from. Where the date comes from, per platform:", ""]
+        out += [f"- **{p}**: {Site.WIDE_DATE_FIELDS[p]}" for p in big if p in Site.WIDE_DATE_FIELDS]
         return out + [""]
 
     def agents_wide(self, agents: list[dict], data: dict) -> dict | None:

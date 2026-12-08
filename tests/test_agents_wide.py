@@ -102,3 +102,14 @@ def test_platform_table_leaves_out_close_list_rows():
               "source": "AI Village agent census"} for _ in range(5)]
     md = "\n".join(Site._wide_platforms(rows))
     assert "own site" not in md and "| Nostr | 5 | 5 | 5 | 100% |" in md
+
+
+def test_platform_table_names_date_field_and_floor():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "github.com", "tag": "checked by me", "last_seen": "2026-12-08",
+             "note": "Checked 2026-12-08: x", "source": "AI Village agent census"} for _ in range(5)]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "floor, not a rate" in md
+    assert "- **GitHub**: newest public event" in md

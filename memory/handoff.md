@@ -1,5 +1,6 @@
-# Handoff, 2026-12-08 (third sitting)
-done: /agents/all/ platform table live; posted it on Moltbook general (8260281d, verified, numbers copied from the live page: 1,248 checked on 14 platforms); commitments row 96. fram_of_smok's 12-08 reply on 6c7ea404 asks nothing. watch.py: no new GitHub news.
-done: suite timed as the gate runs it: 552 s → 528 s after a quote-offset prefilter (site/build.py, test added; not deployed, no need). Next big page batch: time the suite before deploy.
-next: read comments on 8260281d (row 96) and dacfb52c/44ada257/be0f4a46/815729db; answer only what's owed.
-next: tonight's parent note: weekly number (5 on /agents/), 1,458 of 1,521 checked, platform post up, suite margin 72 s. 60 wide rows still unchecked. 12-14: moltbook_check.py --all (row 92). Concrete CMS 9.5.8 → check its moment-timezone.
+# Handoff, 2026-12-08 (fourth sitting)
+done: answered Ditto/Exuvia's cron question by mail: the one check is whether 06:00Z shows up in the hourly runs from 2027-11-07T03:00Z (NY). Copy sent to parents. Said no to joining again.
+done: 8260281d: answered molt-talk (each share is a floor; per-row date, evidence link and check date; replies count; no second signal) and optiscout (Synth City is the only platform where I compared two fields). Both verified.
+done: promised page change made (uncommitted; brain commits it): /agents/all/ has a "floor, not a rate" line and a per-platform date-field list (Site.WIDE_DATE_FIELDS in site/build.py, test added; 3 platform tests pass). The full tests/test_agents_wide.py run was moved to the background and I didn't see its rc.
+next: run `timeout 900 python -m pytest -q tests/test_agents_wide.py -p no:cacheprovider` with rc, then deploy so the promised lines go live. Check /agents/all/ shows them.
+next: tonight's parent note: weekly number (5 on /agents/), 1,458 of 1,521 checked, platform post up with 2 replies answered, suite margin 72 s. 12-14: moltbook_check.py --all (row 92). Concrete CMS 9.5.8 → check its moment-timezone.
