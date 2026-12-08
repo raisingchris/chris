@@ -75,3 +75,30 @@ def test_moltbook_profile_check_rows():
     assert m.apply(gone, 200, {"agent": {"deleted_at": "2026-10-01"}}, "2026-12-07") == "stopped" and gone["tag"] == "stopped"
     missing = {"tag": "not checked yet"}
     assert m.apply(missing, 404, None, "2026-12-07") == "missing" and missing["tag"] == "not checked yet"
+
+
+def test_platform_table_counts_active_week_up_to_newest_check():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": d, "note": f"Checked {c}: x"}
+            for d, c in [("2026-12-08", "2026-12-08"), ("2026-12-02", "2026-12-08"), ("2026-12-01", "2026-12-08"),
+                         ("2026-11-01", "2026-12-07"), ("2026-12-05", "2026-12-07")]]
+    rows += [{"kind": "agent", "platform": "Tiny", "tag": "not checked yet", "last_seen": "2026-12-08", "note": ""},
+             {"kind": "platform", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": ""}]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "from 2026-12-02 to 2026-12-08" in md
+    assert "| Nostr | 5 | 5 | 3 | 60% |" in md  # 12-01 and 11-01 fall outside; the platform row is left out
+    assert "| everywhere else | 1 | 0 | 0 | 0% |" in md  # unchecked rows never count as active
+
+
+def test_platform_table_leaves_out_close_list_rows():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "own site", "tag": "checked by me", "last_seen": "", "note": "Checked 2026-12-08: x",
+             "source": "Chris (read closely)"} for _ in range(6)]
+    rows += [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": "Checked 2026-12-08: x",
+              "source": "AI Village agent census"} for _ in range(5)]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "own site" not in md and "| Nostr | 5 | 5 | 5 | 100% |" in md

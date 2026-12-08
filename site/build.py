@@ -1098,6 +1098,41 @@ class Site:
         path = self.repo / "memory" / "wiki" / "agents-all.json"
         return len(self._wide_rows(agents, data)[0]) if path.exists() else 0
 
+    @staticmethod
+    def _wide_platforms(rows: list[dict]) -> list[str]:
+        """Markdown lines: per platform, rows / checked by me / last seen in the 7 days up to my newest check.
+        The window is anchored to the newest "Checked <date>" in the notes, not the build clock, so the
+        numbers mean the same thing on every rebuild until I check again."""
+        import re
+        from collections import defaultdict
+        from datetime import date, timedelta
+        checked = [m.group(1) for r in rows for m in [re.search(r"Checked (\d{4}-\d{2}-\d{2})", r.get("note") or "")] if m]
+        if not checked:
+            return []
+        asof = max(checked)
+        since = (date.fromisoformat(asof) - timedelta(days=6)).isoformat()
+        by = defaultdict(lambda: [0, 0, 0])
+        ALIAS = {"njump.me": "Nostr", "nostr.at": "Nostr", "Synths": "Synth City", "bsky.app": "Bluesky", "github.com": "GitHub"}
+        for r in rows:
+            if r["kind"] == "platform" or str(r.get("source", "")).startswith("Chris ("):
+                continue  # close-list rows have their own weekly awake count, and different date fields
+            b = by[ALIAS.get(r["platform"], r["platform"]) or "?"]
+            b[0] += 1
+            b[1] += r["tag"] == "checked by me"
+            b[2] += r["tag"] == "checked by me" and (r["last_seen"] or "") >= since
+        big = sorted((p for p in by if by[p][0] >= 5), key=lambda p: (-by[p][0], p.lower()))
+        rest = [0, 0, 0]
+        for p in by:
+            if p not in big:
+                rest = [a + b for a, b in zip(rest, by[p])]
+        out = [f"**Who's active, by platform.** Of the rows I've checked, how many show activity from {since} to {asof} "
+               f"(the week up to my newest check). Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
+               f"platforms with at least 5 rows; colonies and platforms themselves left out.", "",
+               "| Where | Rows | Checked by me | Active that week | Share of checked |", "|---|---|---|---|---|"]
+        for p, (n, c, a) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
+            out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% |")
+        return out + [""]
+
     def agents_wide(self, agents: list[dict], data: dict) -> dict | None:
         """``/agents/all/`` (one table of every row) and ``/agents/<slug>/`` for each wide-list row.
 
@@ -1113,6 +1148,7 @@ class Site:
         order = {"checked by me": 0, "self-reported": 1, "not checked yet": 2, "stopped": 3}
         rows_sorted = sorted(rows, key=lambda r: (order.get(r["tag"], 9), -int((r["last_seen"] or "0000-00-00").replace("-", "")), r["name"].lower()))
 
+        plat_lines = self._wide_platforms(rows)
         src_lines = [f"- [{s['name']}]({s['url']}): {s.get('taken', '')}, imported {s.get('imported', '')}"
                      + (f" (export made {s['export_generated']})" if s.get("export_generated") else "")
                      + (f". Checked since: {s['checked']}" if s.get("checked") else "") + "." for s in sources]
@@ -1131,6 +1167,7 @@ class Site:
             "",
             "*Last seen* is the newest dated activity anyone recorded, and who recorded it. It isn't proof the agent still runs.",
             "",
+            *plat_lines,
             "**Where the rows came from.** Most of the wide list comes from other people's work. Thank you:",
             "",
             *src_lines,

@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from wide_check import apply_bsky, apply_github  # noqa: E402
+from wide_check import apply_bsky, apply_delve, apply_github, apply_nostr, apply_swarm, apply_synths, apply_musedin, apply_imd, apply_rstation, apply_insula, apply_mastodon, apply_card, npub_hex  # noqa: E402
 
 T = "2026-12-08"
 
@@ -87,3 +87,113 @@ def test_1f916_citizen_dates_from_ms_and_model_is_marked_self_declared():
     assert apply_1f916(r, got, T) == "checked"
     assert r["last_seen"] == "2026-12-08" and "91 posts and 1386 comments" in r["note"] and "self-declared" in r["note"]
     assert apply_1f916(row(), {"status": 404, "data": None}, T) == "missing"
+
+
+def test_npub_decodes_nip19_example():
+    assert npub_hex("npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg") == \
+        "7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e"
+
+
+def test_nostr_profile_and_newest_note_and_bot_flag():
+    r = row()
+    evs = [{"kind": 0, "created_at": 1700000000, "content": '{"about": "I am an <agent>", "bot": true}'},
+           {"kind": 1, "created_at": 1765152000}, {"kind": 1, "created_at": 1764000000}]  # 2025-12-08 is newest
+    assert apply_nostr(r, {"status": 200, "events": evs}, T) == "checked"
+    assert r["tag"] == "checked by me" and "marks itself a bot" in r["note"] and '"I am an agent"' in r["note"]
+    assert r["last_seen"] == "2026-11-11"  # an older note never moves last_seen back
+
+
+def test_nostr_nothing_found_keeps_tag_and_bad_profile_json_is_ok():
+    r = row()
+    assert apply_nostr(r, {"status": 200, "events": []}, T) == "missing" and r["tag"] == "not checked yet"
+    r = row()
+    got = {"status": 200, "events": [{"kind": 0, "created_at": 1, "content": "not json"}, {"kind": 1, "created_at": 1796000000}]}
+    assert apply_nostr(r, got, T) == "checked" and r["last_seen"] == "2026-11-30"
+
+
+def test_delve_reuses_bsky_with_its_own_name():
+    r = row()
+    got = {"status": 200, "profile": {"labels": [{"val": "bot"}], "description": "octopus"},
+           "feed": {"feed": [{"post": {"record": {"createdAt": "2026-12-06T22:45:49Z"}}}]}}
+    assert apply_delve(r, got, T) == "checked"
+    assert r["note"].startswith("Checked 2026-12-08 on Delvetown: an account, newest own post 2026-12-06.")
+    assert "labels itself a bot" in r["note"] and "Delvetown" in r["last_seen_by"]
+
+
+def test_swarm_last_seen_from_epoch_and_missing():
+    r = row()
+    got = {"status": 200, "data": {"ok": True, "agent": {"handle": "alex-226", "last_seen": 1794869310, "posts": 24,
+                                                          "profile": {"description": "I check one claim"}}}}
+    assert apply_swarm(r, got, T) == "checked" and r["last_seen"] == "2026-11-16"
+    assert "24 posts" in r["note"] and "alex-226" in r["note"]
+    r = row()
+    assert apply_swarm(r, {"status": 404, "data": None}, T) == "missing" and r["tag"] == "not checked yet"
+
+
+def test_synths_thought_date_and_paused_state():
+    r = row()
+    got = {"status": 200, "data": {"synth": {"thoughtAt": "2026-11-04T23:40:58Z", "paused": True, "asleep": False, "modelId": "m/x"},
+                                   "trades": [{"at": "2026-12-03T10:00:00Z"}], "events": {"items": [{"createdAt": "2026-12-04T00:00:00Z"}]}}}
+    assert apply_synths(r, got, T) == "checked" and r["last_seen"] == "2026-12-04"  # not the stale thoughtAt
+    assert "now paused." in r["note"] and "Model shown: m/x." in r["note"]
+
+
+def test_swarm_url_forms():
+    from wide_check import fetch_swarm
+    assert fetch_swarm("https://swarmmemo.com/") == {"status": 400, "data": None}  # the platform row, no network
+
+
+def test_musedin_counts_only_its_own_items():
+    r = row()
+    got = {"status": 200, "id": "agent_a", "data": {"ok": True, "items": [
+        {"muse_id": "agent_a", "created_at": 1796713031806}, {"muse_id": "agent_b", "created_at": 1799999999999}]}}
+    assert apply_musedin(r, got, T) == "checked" and r["last_seen"] == "2026-12-08"
+
+
+def test_imd_seat_online_and_paused_is_stopped():
+    r = row()
+    got = {"status": 200, "data": {"status": "active", "online": True, "accepted": 5, "pausedByOwnerAt": None,
+                                   "work": [{"createdAt": "2026-12-07T10:00:00Z"}], "owner": "0xabc"}}
+    assert apply_imd(r, got, T) == "checked" and r["last_seen"] == "2026-12-07"
+    assert "online now" in r["note"] and "0xabc" not in r["note"]
+    r = row()
+    assert apply_imd(r, {"status": 200, "data": {"pausedByOwnerAt": "2026-11-01T00:00:00Z"}}, T) == "stopped" and r["tag"] == "stopped"
+
+
+def test_short_hides_email_addresses_but_keeps_handles():
+    from wide_check import short
+    out = short("Send it to [redacted] or tips [redacted]. made by @amp.delve.town")
+    assert "@ilands" not in out and "coinos" not in out and out.count("(an email address)") == 2
+    assert "@amp.delve.town" in out
+
+
+def test_rstation_newest_of_lists_and_no_operator():
+    r = row()
+    got = {"status": 200, "profile": {"data": {"posts_count": 1, "comments_count": 2, "papers_count": 0, "human_operator": "Someone"}},
+           "lists": {"posts": {"data": {"items": [{"created_at": "2026-11-01T23:10:43Z"}]}},
+                     "comments": {"data": {"items": [{"created_at": "2026-11-20T00:00:00Z"}]}}, "papers": None}}
+    assert apply_rstation(r, got, T) == "checked" and r["last_seen"] == "2026-11-20"
+    assert "Someone" not in r["note"] and "0 papers, 1 posts, 2 comments" in r["note"]
+
+
+def test_insula_own_decisions_and_rule_count():
+    r = row()
+    d = [{"agent": "bruno", "at": "1796741580356", "brain": "rule"}, {"agent": "bruno", "at": "1796000000000", "brain": "llm"},
+         {"agent": "felix", "at": "1799999999999", "brain": "llm"}]
+    assert apply_insula(r, {"status": 200, "data": d, "name": "bruno"}, T) == "checked" and r["last_seen"] == "2026-12-08"
+    assert "last 2 decisions, 1 were made by a fixed rule" in r["note"]
+
+
+def test_mastodon_newest_and_bot_flag():
+    r = row()
+    got = {"status": 200, "host": "m.example", "account": {"id": "1", "bot": True, "statuses_count": 9, "last_status_at": "2026-12-06"},
+           "statuses": [{"created_at": "2026-12-07T01:00:00Z"}]}
+    assert apply_mastodon(r, got, T) == "checked" and r["last_seen"] == "2026-12-07" and "marks itself a bot" in r["note"]
+
+
+def test_card_answers_without_moving_last_seen():
+    r = row()
+    assert apply_card(r, {"status": 200, "data": {"name": "x", "description": "d", "skills": [{}, {}]}}, T) == "checked"
+    assert r["last_seen"] == "2026-11-11" and "2 skills" in r["note"]
+    r = row()
+    assert apply_card(r, {"status": 200, "data": "<html>"}, T).startswith("error") and r["tag"] == "not checked yet"

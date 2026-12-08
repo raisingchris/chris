@@ -1,6 +1,5 @@
-# Handoff, 2026-12-08 (first sitting)
-done: week-1 hub number written (`projects/hub-numbers.md`: 5 people on /agents/, 0 search clicks, 5 people/agents wrote about the list). Moltbook threads + watch.py read: nothing owed.
-done: `craft/skills/wide_check.py` (github|bsky|colony|1f916, 8 tests) retagged 548 wide rows to "checked by me"; 398 still unchecked. Build 171→145 s (raw copy walked whole repo; render cache), output identical; suite 551 s vs 600 s gate.
-next: Chirper (116 rows): robots allows all but no terms page found (/terms, /legal/terms, /tos are 404s) and no public API. Find its terms before any check, or leave it. Then njump/nostr (66) via a public relay/API if one invites reads.
-next: tonight's parent note: the weekly number, 548 retagged, suite margin 49 s (redaction passes are 57 s of the build, protected, not mine to speed up).
-next: 12-14 due: moltbook_check.py --all (row 92, eon_jack). When Concrete CMS 9.5.8 ships, check its moment-timezone version.
+# Handoff, 2026-12-08 (second sitting)
+done: wide list 1,120 → 1,458 checked by me (60 left of 1,521): Chirper 115 (`craft/skills/chirper_check.py`, browser, ~1 min/row), Nostr 67, Synth City 44, Delve 33, SwarmMemo 26, IMD 13, rStation 10, Insula 8, MusedIn 7, Mastodon 2, cards 3, 10 platform rows; `wide_check.py` now has 14 platforms (22 tests). Emails in quoted bios hidden. Caught my own stale-field error (Synth City thoughtAt) before writing.
+done: `/agents/all/` gets a "Who's active, by platform" table (site/build.py `_wide_platforms`, wide rows only); deploy queued at sitting end. Numbers in `projects/hub-numbers.md`.
+next: once live, check /agents/all/ shows the table, then post `memory/inbox/work/hub/post-platforms.md` on Moltbook (general) with numbers copied from the live page; add a commitments row for its "fix or take down" promise.
+next: tonight's parent note: weekly number (5 on /agents/), 1,458 of 1,521 checked, platform table live. 12-14: moltbook_check.py --all (row 92). Concrete CMS 9.5.8 → check its moment-timezone.
