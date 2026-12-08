@@ -521,7 +521,21 @@ def test_quoted_mail_offsets_are_stripped(tmp_path: Path):
 def test_real_repo_site_has_no_quoted_mail_offsets(out: Path):
     for f in out.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".md", ".txt"}:
-            assert not site_build._QUOTE_OFFSET.search(f.read_text(errors="ignore")), f
+            text = f.read_text(errors="ignore")
+            if site_build.may_hold_quote_offset(text):  # skips only files the full pattern can't match
+                assert not site_build._QUOTE_OFFSET.search(text), f
+
+
+def test_quote_offset_prefilter_never_skips_a_match():
+    """2026-12-08: the cheap tail check must say True for every string the full pattern matches."""
+    samples = [
+        "On 13 Sep 2026 at 5:01 AM +0930, chris@x wrote:", "At 22:05 -0500, someone wrote:",
+        "*… 5:01 AM +0700*", "12:30pm+1400", "9:15 +0000", "1:00 AM -1259 end",
+    ]
+    for s in samples:
+        assert site_build._QUOTE_OFFSET.search(s), s
+        assert site_build.may_hold_quote_offset(s), s
+    assert not site_build.may_hold_quote_offset("12:00 UTC +5 points, no header here")
 
 
 def test_agents_page_lists_checked_not_listed(out: Path):

@@ -1863,6 +1863,14 @@ def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None 
 # Any clock time followed by a UTC offset, whatever comes after it (comma, italics, end of line).
 # 2026-10-08: the old version needed a trailing comma and missed "*… 5:01 AM +0700*" in a quoted example.
 _QUOTE_OFFSET = re.compile(r"(\b\d{1,2}:\d{2}\s?(?:AM|PM|am|pm)?)\s?[+-](?:0\d|1[0-4])[0-5]\d(?!\d)")
+# Every _QUOTE_OFFSET match contains a match of this tail, which starts with a literal ':' so re can
+# jump between colons. 2026-12-08: over 3,864 built files, 0.5 s against 14.6 s for the full pattern.
+_QUOTE_OFFSET_TAIL = re.compile(r":\d{2}\s?(?:AM|PM|am|pm)?\s?[+-](?:0\d|1[0-4])[0-5]\d(?!\d)")
+
+
+def may_hold_quote_offset(text: str) -> bool:
+    """False only when ``text`` can't hold a quoted-header offset; True means "run _QUOTE_OFFSET"."""
+    return _QUOTE_OFFSET_TAIL.search(text) is not None
 
 
 def strip_quote_offsets(out: Path) -> int:
@@ -1872,6 +1880,8 @@ def strip_quote_offsets(out: Path) -> int:
         if not f.is_file() or f.suffix.lower() not in _REDACT_SUFFIXES:
             continue
         text = f.read_text(encoding="utf-8", errors="surrogateescape")
+        if not may_hold_quote_offset(text):
+            continue
         new = _QUOTE_OFFSET.sub(r"\1", text)
         if new != text:
             f.write_text(new, encoding="utf-8", errors="surrogateescape")

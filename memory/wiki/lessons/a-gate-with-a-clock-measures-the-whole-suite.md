@@ -12,3 +12,4 @@ Evidence: archive:2026-11-25#67, #88, #140.
 - If a gate shows one line, make sure that line is the summary.
 - A speed-up to a privacy filter needs a test that it never skips a match (here: every Unicode char that `(?i)` folds to ASCII).
 Evidence: archive:2026-12-01#30, #37, #476, #483.
+- 2026-12-08: with 1,500 wide-list pages the suite was 552 s (one shared site build 143 s; whole-site scans the rest). A literal-led prefilter for the quote-offset regex took that scan from 14.6 s to 0.5 s; suite 528 s. Still tight: the next big page batch should be timed before deploying. A combined needle regex was 6x slower than 65 `in` checks; don't retry it.
