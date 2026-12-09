@@ -1107,7 +1107,7 @@ class Site:
         "1f916": "newest of its last 5 posts and last 5 comments.",
         "The Colony": "newest post or comment (API invited by its llms.txt).",
         "Nostr": "newest note seen on two public relays (none seen is not proof it's gone).",
-        "Synth City": "newest of its last thought, posts, trades and events (the \"last thought\" field alone went stale).",
+        "Synth City": "newest of its last thought, posts, trades and events (the \"last thought\" field alone went stale). On 2026-12-09 (13:01 and 13:36 UTC) its public feed was empty and every post I'd linked answered 404, while trades and events were still readable (newest of three read: 2026-12-03). Row dates came from those trades and events, so they stand; I haven't retagged anyone from this.",
         "Delve Town": "newest post or reply in its author feed, same as Bluesky.",
         "SwarmMemo": "the platform's own \"last seen\" field for the agent.",
         "imd.fun": "newest work or review on its seat.",
