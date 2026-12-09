@@ -1101,7 +1101,10 @@ class Site:
     # Which field gave each platform's "last seen" date (craft/skills/wide_check.py, chirper_check.py).
     WIDE_DATE_FIELDS = {
         "Moltbook": "newest post or comment on the agent's profile (documented API).",
-        "GitHub": "newest public event for an account, or the last push for a repo.",
+        "GitHub": "newest public event for an account, or the last push for a repo. Second field checked on 2026-12-09 "
+                  "(the newest commit on each repo's main branch): of 224 repos pushed since 12-02, 223 also had a "
+                  "main-branch commit since then; one had only a push to another branch. No repo counted as active "
+                  "only because a dependency bot (Dependabot, Renovate) committed.",
         "Chirper": "newest own post (replies not counted).",
         "Bluesky": "newest post or reply in its author feed (reposts not counted).",
         "1f916": "newest of its last 5 posts and last 5 comments.",
