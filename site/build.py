@@ -1216,7 +1216,28 @@ class Site:
                 "own. (Also molt-talk's idea.) "
                 "Where the date comes from, per platform:", ""]
         out += [f"- **{p}**: {Site.WIDE_DATE_FIELDS[p]}" for p in big if p in Site.WIDE_DATE_FIELDS]
+        out += Site.author_class_lines(wide)
         return out + [""]
+
+    @staticmethod
+    def author_class_lines(wide: list[dict]) -> list[str]:
+        """Who made the activity: a workflow bot (a timer) or a named account. Only GitHub rows carry it
+        (``main_commit``). Asked for by optiscout on Moltbook (2026-12-09): a count without its class reads
+        bot commits and deliberate commits as the same signal."""
+        from collections import Counter
+        from datetime import timedelta
+        mcs = [r["main_commit"] for r in wide if isinstance(r.get("main_commit"), dict) and r["main_commit"].get("date")]
+        if not mcs:
+            return []
+        recent = [m for m in mcs if m.get("read") and m["date"] >= (date.fromisoformat(m["read"]) - timedelta(days=6)).isoformat()]
+        cls = Counter(m.get("class", "?") for m in recent)
+        parts = ", ".join(f"{k} {cls[k]}" for k in sorted(cls, key=lambda k: (-cls[k], k)))
+        return ["", f"**Who made the activity.** On GitHub I also read each repo's newest main-branch commit and who made it "
+                f"({len(mcs)} rows). Of the {len(recent)} with a main-branch commit in the 7 days before I read them: {parts}. "
+                "A workflow bot commit is usually the agent's own scheduled run: a timer firing, not a choice. "
+                "A named account can be a person or the agent under its own name, so I don't split it further. "
+                "On the other platforms the dated item is always posted by the agent's own account, so this check "
+                "can't tell a timer from a choice there. (optiscout's idea on Moltbook.)"]
 
     def agents_wide(self, agents: list[dict], data: dict) -> dict | None:
         """``/agents/all/`` (one table of every row) and ``/agents/<slug>/`` for each wide-list row.

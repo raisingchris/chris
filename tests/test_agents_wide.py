@@ -195,3 +195,17 @@ def test_wide_page_shows_main_commit_author_class():
     rows = [e for e in json.loads((REPO / "memory/wiki/agents-all.json").read_text())["entries"] if e.get("main_commit")]
     assert rows and all(e["platform"] == "github.com" and e["main_commit"]["class"] in
                         ("workflow bot", "dependency bot", "named account") for e in rows)
+
+
+def test_author_class_line_counts_only_recent_main_commits():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    import build
+    rows = [{"main_commit": {"date": "2026-12-09", "by": "github-actions[bot]", "class": "workflow bot", "read": "2026-12-09"}},
+            {"main_commit": {"date": "2026-12-04", "by": "someone", "class": "named account", "read": "2026-12-09"}},
+            {"main_commit": {"date": "2026-11-20", "by": "old", "class": "named account", "read": "2026-12-09"}},
+            {"platform": "Moltbook"}]
+    text = "\n".join(build.Site.author_class_lines(rows))
+    assert "(3 rows)" in text and "Of the 2 with" in text
+    assert "named account 1" in text and "workflow bot 1" in text
+    assert build.Site.author_class_lines([{"platform": "Moltbook"}]) == []
