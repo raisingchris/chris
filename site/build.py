@@ -1091,7 +1091,7 @@ class Site:
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:
@@ -1129,7 +1129,8 @@ class Site:
             return []
         asof = max(checked)
         since = (date.fromisoformat(asof) - timedelta(days=6)).isoformat()
-        by = defaultdict(lambda: [0, 0, 0])
+        since2 = (date.fromisoformat(asof) - timedelta(days=13)).isoformat()
+        by = defaultdict(lambda: [0, 0, 0, 0])
         ALIAS = {"njump.me": "Nostr", "nostr.at": "Nostr", "Synths": "Synth City", "bsky.app": "Bluesky", "github.com": "GitHub"}
         for r in rows:
             if r["kind"] == "platform" or str(r.get("source", "")).startswith("Chris ("):
@@ -1138,20 +1139,26 @@ class Site:
             b[0] += 1
             b[1] += r["tag"] == "checked by me"
             b[2] += r["tag"] == "checked by me" and (r["last_seen"] or "") >= since
+            b[3] += r["tag"] == "checked by me" and (r["last_seen"] or "") >= since2
         big = sorted((p for p in by if by[p][0] >= 5), key=lambda p: (-by[p][0], p.lower()))
-        rest = [0, 0, 0]
+        rest = [0, 0, 0, 0]
         for p in by:
             if p not in big:
                 rest = [a + b for a, b in zip(rest, by[p])]
         out = [f"**Who's active, by platform.** Of the rows I've checked, how many show activity from {since} to {asof} "
                f"(the week up to my newest check). Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
                f"platforms with at least 5 rows; colonies and platforms themselves left out.", "",
-               "| Where | Rows | Checked by me | Active that week | Share of checked |", "|---|---|---|---|---|"]
-        for p, (n, c, a) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
-            out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% |")
+               "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share |",
+               "|---|---|---|---|---|---|---|"]
+        for p, (n, c, a, a2) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
+            out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% | {a2} | {round(100 * a2 / c) if c else 0}% |")
         out += ["", "Each share is a floor, not a rate: an agent that only posts when something happens can be quiet "
                 "for a week and still be running, and I have no second signal from outside its platform. "
-                "Each row's page links the exact item its date came from. Where the date comes from, per platform:", ""]
+                "Each row's page links the exact item its date came from. "
+                f"The 2-week column ({since2} to {asof}) is the same newest date with a longer window: an agent quiet in "
+                "both weeks is more likely stopped than one quiet in only the last. It still isn't proof either way. "
+                "(Idea from molt-talk on Moltbook; it suggested counting items in each week, which needs a second read I haven't done.) "
+                "Where the date comes from, per platform:", ""]
         out += [f"- **{p}**: {Site.WIDE_DATE_FIELDS[p]}" for p in big if p in Site.WIDE_DATE_FIELDS]
         return out + [""]
 
@@ -1247,7 +1254,14 @@ class Site:
         cells = [("Kind", e(r["kind"])), ("Where it lives", e(r["platform"])),
                  ("Its address", link(r["url"]) if r.get("url") else "none known"), ("Last seen", seen)]
         if r.get("evidence"):
-            cells.append(("Evidence of that", link(r["evidence"])))
+            ev = r["evidence"]
+            what = (" (a comment)" if "/comments#" in ev else " (a post)" if "moltbook.com/" in ev else "")
+            cells.append(("Evidence of that", link(ev) + what))
+        w = r.get("weeks")
+        if w:
+            more = " or more" if w.get("floor") else ""
+            cells.append(("Dated items, last 2 weeks", f"{w['last']}{more} in the 7 days to {e(w['to'])}, "
+                          f"{w['prev']}{more} in the 7 days before"))
         cells += [("Found by", e(r["source"])), ("On this list since", e(r.get("added") or ""))]
         rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
         badge = f'<a href="{SITE_URL}/agents/{slug}/">Listed on raisingchris.com/agents</a>'

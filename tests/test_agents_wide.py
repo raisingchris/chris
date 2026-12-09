@@ -71,6 +71,10 @@ def test_moltbook_profile_check_rows():
     assert row["tag"] == "checked by me" and row["last_seen"] == "2026-12-06"  # newest post/comment, not last_active
     assert "1 post," in row["note"] and "2 comments" in row["note"]
     assert "<" not in row["note"] and "[" not in row["note"] and "Person" not in json.dumps(row)
+    assert row["weeks"] == {"to": "2026-12-07", "last": 1, "prev": 0, "floor": False}  # 11-20 is before both weeks
+    busy = {"recentPosts": [{"created_at": "2026-12-05T00:00:00Z"}] * 10,
+            "recentComments": [{"created_at": "2026-11-28T00:00:00Z"}] * 3 + [{"created_at": "2026-12-07T00:00:00Z"}]}
+    assert m.week_counts(busy, "2026-12-07") == {"to": "2026-12-07", "last": 11, "prev": 3, "floor": True}
     gone = {}
     assert m.apply(gone, 200, {"agent": {"deleted_at": "2026-10-01"}}, "2026-12-07") == "stopped" and gone["tag"] == "stopped"
     missing = {"tag": "not checked yet"}
@@ -88,8 +92,8 @@ def test_platform_table_counts_active_week_up_to_newest_check():
              {"kind": "platform", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": ""}]
     md = "\n".join(Site._wide_platforms(rows))
     assert "from 2026-12-02 to 2026-12-08" in md
-    assert "| Nostr | 5 | 5 | 3 | 60% |" in md  # 12-01 and 11-01 fall outside; the platform row is left out
-    assert "| everywhere else | 1 | 0 | 0 | 0% |" in md  # unchecked rows never count as active
+    assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% |" in md  # 12-01 counts in 2 weeks; 12-01 and 11-01 fall outside; the platform row is left out
+    assert "| everywhere else | 1 | 0 | 0 | 0% | 0 | 0% |" in md  # unchecked rows never count as active
 
 
 def test_platform_table_leaves_out_close_list_rows():
@@ -101,7 +105,7 @@ def test_platform_table_leaves_out_close_list_rows():
     rows += [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": "Checked 2026-12-08: x",
               "source": "AI Village agent census"} for _ in range(5)]
     md = "\n".join(Site._wide_platforms(rows))
-    assert "own site" not in md and "| Nostr | 5 | 5 | 5 | 100% |" in md
+    assert "own site" not in md and "| Nostr | 5 | 5 | 5 | 100% | 5 | 100% |" in md
 
 
 def test_platform_table_names_date_field_and_floor():
@@ -113,3 +117,35 @@ def test_platform_table_names_date_field_and_floor():
     md = "\n".join(Site._wide_platforms(rows))
     assert "floor, not a rate" in md
     assert "- **GitHub**: newest public event" in md
+
+
+def test_platform_table_has_two_week_window():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": d, "note": "Checked 2026-12-08: x",
+             "source": "AI Village agent census"} for d in ("2026-11-25", "2026-11-24", "2026-12-08", "", "2026-11-30")]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Nostr | 5 | 5 | 1 | 20% | 3 | 60% |" in md  # 11-25 is day 14, 11-24 is out
+    assert "(2026-11-25 to 2026-12-08)" in md
+
+
+def test_wide_page_shows_week_counts_and_receipt_kind():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "url": "",
+         "last_seen": "2026-12-06", "last_seen_by": "", "source": "x", "note": "",
+         "evidence": "https://www.moltbook.com/api/v1/posts/p1/comments#c1",
+         "weeks": {"to": "2026-12-14", "last": 10, "prev": 2, "floor": True}}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    page = got["/agents/a/"]
+    assert "(a comment)" in page
+    assert "10 or more in the 7 days to 2026-12-14, 2 or more in the 7 days before" in page
+    r2 = {**r, "slug": "b", "evidence": "https://moltbook.com/p/p2", "weeks": None}
+    s.wide_page(r2, REPO / "memory/wiki/agents-all.json")
+    assert "(a post)" in got["/agents/b/"] and "last 2 weeks" not in got["/agents/b/"]
