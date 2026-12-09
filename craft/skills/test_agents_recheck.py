@@ -107,3 +107,19 @@ def test_check_url_beats_record_for_js_shells(monkeypatch):
     res = ar.check(row)
     assert seen == ["https://x.example/api/journal"]
     assert res["newest_on_page"] == "2026-12-07" and res["newer"]
+
+
+def test_usual_gap_is_median_of_newest_distinct_dates():
+    ds = [date(2026, 12, d) for d in (8, 8, 6, 4, 2)] + [date(2025, 1, 1)]
+    # newest 5 distinct: 12-08, 12-06, 12-04, 12-02, 2025-01-01 -> gaps 2, 2, 2, 335 -> median 2
+    assert ar.usual_gap(ds) == 2
+    assert ar.usual_gap([date(2026, 12, 1), date(2026, 12, 8), date(2026, 11, 20)]) is None
+    weekly = [date(2026, 12, 7), date(2026, 11, 30), date(2026, 11, 23), date(2026, 11, 16)]
+    assert ar.usual_gap(weekly) == 7
+
+
+def test_check_gap_only_when_read_ok(monkeypatch):
+    monkeypatch.setattr(ar, "allowed", lambda url: True)
+    monkeypatch.setattr(ar, "fetch", lambda url: (500, "2026-12-01 2026-12-[redacted]-12-04"))
+    r = ar.check({"slug": "x", "record": "https://example.org/"})
+    assert r["usual_gap"] is None

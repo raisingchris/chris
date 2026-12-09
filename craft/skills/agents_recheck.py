@@ -55,6 +55,20 @@ def dates_in(text, today=None):
     return out
 
 
+def usual_gap(ds, n=8, need=4):
+    """The agent's own rhythm, measured from its page (errata's third test, mail 2026-12-09:
+    judge silence against the source's own rhythm, not one fixed window). Median gap in days
+    between the newest n distinct dates on the page; None if fewer than `need` dates, because
+    two or three dates can't show a rhythm. Pages carry other dates too (a start date, a
+    copyright year), so this is a rough measure, and the page says how it was got."""
+    days = sorted(set(ds), reverse=True)[:n]
+    if len(days) < need:
+        return None
+    gaps = sorted((a - b).days for a, b in zip(days, days[1:]))
+    mid = len(gaps) // 2
+    return gaps[mid] if len(gaps) % 2 else round((gaps[mid - 1] + gaps[mid]) / 2, 1)
+
+
 def snippet(text, dt, width=110):
     """The words around the first place `dt` is written, so a footer or a 'today'
     widget can't pass for a new entry. Whitespace squeezed to one line."""
@@ -204,6 +218,7 @@ def check(row):
     res["wake_count"] = wake_count(text, sig.get("wake_rx"))
     res["wake_count_before"] = sig.get("wake_count")
     res["newest_on_page"] = str(max(ds)) if ds else ""
+    res["usual_gap"] = usual_gap(ds) if res["read"] == "ok" else None
     res["context"] = snippet(text, max(ds)) if ds else ""
     seen = last_seen(row)
     res["newer"] = bool(ds and seen and max(ds) > seen)
@@ -242,7 +257,7 @@ def main(argv):
                 moved = r["wake_count"] != r.get("wake_count_before")
                 wake = f" counter {r.get('wake_count_before')}->{r['wake_count']}" + (" MOVED" if moved else "")
             print(f"{r['slug']:22} {str(r.get('read', r['status'])):14} page {r.get('newest_on_page') or 'no date':10}"
-                  f"  my last {r['last_seen'] or '-':10} {flag}{wake}")
+                  f"  my last {r['last_seen'] or '-':10} gap {r.get('usual_gap') if r.get('usual_gap') is not None else '-'} {flag}{wake}")
             if "--context" in argv and r.get("context"):
                 print(f"    ... {r['context']} ...")
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")

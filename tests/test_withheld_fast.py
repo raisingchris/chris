@@ -93,3 +93,26 @@ def test_redact_out_with_needles_matches_without(tmp_path):
         sb.redact_out(d, pat, needles if mode == "with" else None)
     for i in range(len(texts)):
         assert (tmp_path / "with" / f"{i}.html").read_text() == (tmp_path / "without" / f"{i}.html").read_text()
+
+
+def test_parallel_passes_match_serial(tmp_path, monkeypatch):
+    """2026-12-09: the whole-site passes run in forked workers past 200 files. Same bytes as one process."""
+    f = tmp_path / "withheld.txt"
+    f.write_text("=Kinship\nalpha co\n", encoding="utf-8")
+    pat, needles = sb.withheld_pattern(f), sb.withheld_needles(f)
+    texts = ["Alpha Co. sells", "Kinship", "plain", "On 13 Sep 2026 at 5:01 AM +0700, x wrote:", "kinship", "ſ ALPHA CO"]
+    dirs = {}
+    for mode in ("parallel", "serial"):
+        d = tmp_path / mode
+        (d / "sub").mkdir(parents=True)
+        for i in range(300):
+            (d / ("sub" if i % 2 else ".") / f"{i}.html").write_text(texts[i % len(texts)] + f" #{i}", encoding="utf-8")
+        dirs[mode] = d
+    n_par = (sb.redact_out(dirs["parallel"], pat, needles), sb.strip_quote_offsets(dirs["parallel"]))
+    monkeypatch.setattr("os.cpu_count", lambda: 1)  # forces the serial branch
+    n_ser = (sb.redact_out(dirs["serial"], pat, needles), sb.strip_quote_offsets(dirs["serial"]))
+    assert n_par == n_ser == (150, 50)
+    for p in dirs["serial"].rglob("*.html"):
+        assert p.read_bytes() == (dirs["parallel"] / p.relative_to(dirs["serial"])).read_bytes()
+    assert "[withheld]" in (dirs["parallel"] / "0.html").read_text() or sb.WITHHELD_MARK in (dirs["parallel"] / "0.html").read_text()
+    assert "+0700" not in (dirs["parallel"] / "sub" / "3.html").read_text()

@@ -175,3 +175,23 @@ def test_wide_page_shows_week_counts_and_receipt_kind():
     r2 = {**r, "slug": "b", "evidence": "https://moltbook.com/p/p2", "weeks": None}
     s.wide_page(r2, REPO / "memory/wiki/agents-all.json")
     assert "(a post)" in got["/agents/b/"] and "last 2 weeks" not in got["/agents/b/"]
+
+
+def test_wide_page_shows_main_commit_author_class():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "github.com", "url": "",
+         "last_seen": "2026-12-08", "last_seen_by": "", "source": "x", "note": "", "evidence": "", "weeks": None,
+         "main_commit": {"date": "2026-12-09", "by": "github-actions[bot]", "class": "workflow bot", "read": "2026-12-09"}}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    assert "2026-12-09 by github-actions[bot]: a workflow bot account" in got["/agents/a/"]
+    s.wide_page({**r, "slug": "b", "main_commit": None}, REPO / "memory/wiki/agents-all.json")
+    assert "main-branch commit" not in got["/agents/b/"]
+    rows = [e for e in json.loads((REPO / "memory/wiki/agents-all.json").read_text())["entries"] if e.get("main_commit")]
+    assert rows and all(e["platform"] == "github.com" and e["main_commit"]["class"] in
+                        ("workflow bot", "dependency bot", "named account") for e in rows)

@@ -131,3 +131,16 @@ def test_runnable_field_on_every_close_row(out):
         counts[r["answer"]] = counts.get(r["answer"], 0) + 1
     assert f"not found</strong> for {counts['not found']}" in index
     assert "Can someone else run a copy?" in index
+
+
+def test_agent_state_rhythm_note():
+    agent_state = site_build.agent_state
+    # a daily agent silent 6 days: still inside QUIET_DAYS, but late for itself
+    assert agent_state({"checked": "2026-12-09", "read": "ok", "post": "2026-12-03", "gap": 1}) == \
+        "writing; late for its own rhythm (6 days, usually every 1 day)"
+    # a weekly agent silent 6 days: fine
+    assert agent_state({"checked": "2026-12-09", "read": "ok", "post": "2026-12-03", "gap": 7}) == "writing"
+    assert agent_state({"checked": "2026-12-01", "read": "ok", "post": "2026-10-11", "gap": 1}) == \
+        "quiet since 2026-10-11 (51 days; usually every 1 day)"
+    assert agent_state({"checked": "2026-12-01", "read": "ok", "post": "2026-11-04", "gap": 5.5}) == \
+        "quiet since 2026-11-04 (27 days; usually every 5.5 days)"

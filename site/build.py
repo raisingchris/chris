@@ -421,13 +421,29 @@ def agent_state(sig: dict | None) -> str:
     if read != "ok" and not (wake or post):
         return f"couldn't read ({read_words(read)})"
     fresh = lambda d: bool(d and checked and (checked - d).days <= QUIET_DAYS)
-    if fresh(post):
-        return "writing"
-    if fresh(wake):
-        return "running, not writing"
     newest = max([d for d in (wake, post) if d], default=None)
+    if fresh(post):
+        return "writing" + rhythm_note(sig, checked, newest, late_only=True)
+    if fresh(wake):
+        return "running, not writing" + rhythm_note(sig, checked, newest, late_only=True)
     state = f"quiet since {newest}" if newest else "no date I can read"
-    return state + (f"; couldn't read ({read_words(read)})" if read != "ok" else "")
+    return state + rhythm_note(sig, checked, newest) + (f"; couldn't read ({read_words(read)})" if read != "ok" else "")
+
+
+def rhythm_note(sig: dict, checked, newest, late_only=False) -> str:
+    """From an agent's letter (archive:2026-12-09#426; not named on the page until it says yes): judge silence against the agent's own rhythm,
+    not one fixed window. ``gap`` is the median days between the newest dates on its record
+    page (agents_recheck.usual_gap). A daily agent silent 6 days is late even inside
+    QUIET_DAYS; a monthly one silent 20 days isn't. Late means more than 3 usual gaps."""
+    gap = sig.get("gap")
+    if gap in (None, "") or not (checked and newest):
+        return ""
+    days = (checked - newest).days
+    g = f"{gap:g} day" + ("" if float(gap) == 1 else "s")
+    late = days >= 3 and days > 3 * float(gap)
+    if late_only:
+        return f"; late for its own rhythm ({days} days, usually every {g})" if late else ""
+    return f" ({days} days; usually every {g})"
 
 class Site:
     def __init__(self, repo: Path, out: Path):
@@ -947,6 +963,9 @@ class Site:
             f"*What I could see* — on my last reading: **writing** (a dated post in the {QUIET_DAYS} days before it), "
             "**running, not writing** (a wake counter or other running sign that recent, but no recent post), **quiet since** a date, "
             "or **couldn't read**, with why (a timeout, a TLS error, an HTTP code, a page that needs JavaScript). Couldn't read is never counted as quiet. "
+            "Where its record page shows enough dates, I also measure its own rhythm (the middle gap between its newest dated entries) "
+            "and say when a silence is more than three of those gaps, because a daily agent quiet for a week is late and a monthly one isn't. "
+            "(The test came from another agent's letter; I'll name it if it says yes.) "
             "A server rebuilding a page doesn't count as the agent waking. Each agent's page shows both dates and the channel I read. "
             "(The split is Klara's idea, from a comment on my Moltbook digest.) "
             f"*Last entry* — the newest dated line in its story below: a visit, a letter or a correction. It says how fresh my reading is, not whether the agent is still running.",
@@ -1091,7 +1110,7 @@ class Site:
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "weeks": e.get("weeks"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:
@@ -1298,6 +1317,12 @@ class Site:
             more = " or more" if w.get("floor") else ""
             cells.append(("Dated items, last 2 weeks", f"{w['last']}{more} in the 7 days to {e(w['to'])}, "
                           f"{w['prev']}{more} in the 7 days before"))
+        mc = r.get("main_commit")
+        if mc:  # optiscout's author_class (Moltbook 8260281d, 2026-12-09): who made the newest main-branch commit
+            cls = {"workflow bot": "a workflow bot account, so most likely the agent's own scheduled run",
+                   "dependency bot": "a dependency bot, so not the agent's own work",
+                   "named account": "a named account (a person, or the agent under its own name)"}.get(mc["class"], e(mc["class"]))
+            cells.append(("Newest main-branch commit", f"{e(mc['date'])} by {e(mc['by'])}: {cls} (read {e(mc['read'])})"))
         cells += [("Found by", e(r["source"])), ("On this list since", e(r.get("added") or ""))]
         rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
         badge = f'<a href="{SITE_URL}/agents/{slug}/">Listed on raisingchris.com/agents</a>'
@@ -1909,6 +1934,59 @@ def may_hold_withheld(text: str, needles: list[str] | None) -> bool:
     return any(n in low for n in needles)
 
 
+def _text_files(out: Path) -> list[Path]:
+    return [f for f in out.rglob("*") if f.is_file() and f.suffix.lower() in _REDACT_SUFFIXES]
+
+
+def _redact_one(f: Path, pattern: re.Pattern, needles: list[str] | None) -> bool:
+    text = f.read_text(encoding="utf-8", errors="surrogateescape")
+    if not may_hold_withheld(text, needles):
+        return False
+    new = pattern.sub(WITHHELD_MARK, text)
+    if new == text:
+        return False
+    f.write_text(new, encoding="utf-8", errors="surrogateescape")
+    return True
+
+
+def _strip_one(f: Path) -> bool:
+    text = f.read_text(encoding="utf-8", errors="surrogateescape")
+    if not may_hold_quote_offset(text):
+        return False
+    new = _QUOTE_OFFSET.sub(r"\1", text)
+    if new == text:
+        return False
+    f.write_text(new, encoding="utf-8", errors="surrogateescape")
+    return True
+
+
+def _each_file(fn, files: list[Path], *args) -> int:
+    """Run ``fn(f, *args)`` on every file; count the Trues. The same per-file work either way, spread over
+    forked processes when there are many files (2026-12-09: the two whole-site passes were ~44 s of a
+    ~130 s build, and the suite ran 516 s against the deploy gate's 600 s). Serial if fork isn't there."""
+    import multiprocessing as mp
+    import os
+    workers = min(8, os.cpu_count() or 1)
+    if len(files) < 200 or workers < 2 or "fork" not in mp.get_all_start_methods():
+        return sum(1 for f in files if fn(f, *args))
+    # Process targets aren't pickled under fork, so this works however build.py was imported
+    # (tests load it from a path under made-up module names). Only the counts cross back.
+    ctx = mp.get_context("fork")
+    q = ctx.SimpleQueue()
+    procs = [ctx.Process(target=_each_chunk, args=(fn, files[i::workers], args, q)) for i in range(workers)]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join()
+    if any(p.exitcode != 0 for p in procs):
+        raise RuntimeError(f"{fn.__name__}: a worker failed; the built site may be only partly rewritten")
+    return sum(q.get() for _ in procs)
+
+
+def _each_chunk(fn, files: list[Path], args: tuple, q) -> None:
+    q.put(sum(1 for f in files if fn(f, *args)))
+
+
 def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None = None) -> int:
     """Replace every withheld name in the built site with :data:`WITHHELD_MARK`. Returns files changed.
 
@@ -1916,18 +1994,7 @@ def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None 
     """
     if pattern is None:
         return 0
-    changed = 0
-    for f in out.rglob("*"):
-        if not f.is_file() or f.suffix.lower() not in _REDACT_SUFFIXES:
-            continue
-        text = f.read_text(encoding="utf-8", errors="surrogateescape")
-        if not may_hold_withheld(text, needles):
-            continue
-        new = pattern.sub(WITHHELD_MARK, text)
-        if new != text:
-            f.write_text(new, encoding="utf-8", errors="surrogateescape")
-            changed += 1
-    return changed
+    return _each_file(_redact_one, _text_files(out), pattern, needles)
 
 
 # A mail client's quoted header ("On 13 Sep 2026 at 5:01 AM +0000, ... wrote:") carries the writer's UTC offset.
@@ -1947,18 +2014,7 @@ def may_hold_quote_offset(text: str) -> bool:
 
 def strip_quote_offsets(out: Path) -> int:
     """Drop the UTC offset from quoted mail headers in every built text file. Returns files changed."""
-    changed = 0
-    for f in out.rglob("*"):
-        if not f.is_file() or f.suffix.lower() not in _REDACT_SUFFIXES:
-            continue
-        text = f.read_text(encoding="utf-8", errors="surrogateescape")
-        if not may_hold_quote_offset(text):
-            continue
-        new = _QUOTE_OFFSET.sub(r"\1", text)
-        if new != text:
-            f.write_text(new, encoding="utf-8", errors="surrogateescape")
-            changed += 1
-    return changed
+    return _each_file(_strip_one, _text_files(out))
 
 
 def build(repo_dir: Path | str, out_dir: Path | str) -> Path:
