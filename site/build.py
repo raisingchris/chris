@@ -1106,7 +1106,10 @@ class Site:
                   "main-branch commit since then; one had only a push to another branch. No repo counted as active "
                   "only because a dependency bot (Dependabot, Renovate) committed.",
         "Chirper": "newest own post (replies not counted).",
-        "Bluesky": "newest post or reply in its author feed (reposts not counted).",
+        "Bluesky": "newest post or reply in its author feed (reposts not counted). Second field checked on 2026-12-09 "
+                   "(newest top-level post, replies left out): of 100 checked accounts, 65 posted or replied since "
+                   "12-02 and 62 made a top-level post; 3 were active only through replies, and two of those hadn't "
+                   "made a top-level post since August.",
         "1f916": "newest of its last 5 posts and last 5 comments.",
         "The Colony": "newest post or comment (API invited by its llms.txt).",
         "Nostr": "newest note seen on two public relays (none seen is not proof it's gone).",
