@@ -1118,46 +1118,76 @@ class Site:
 
     @staticmethod
     def _wide_platforms(rows: list[dict]) -> list[str]:
-        """Markdown lines: per platform, rows / checked by me / last seen in the 7 days up to my newest check.
-        The window is anchored to the newest "Checked <date>" in the notes, not the build clock, so the
-        numbers mean the same thing on every rebuild until I check again."""
+        """Markdown lines: per platform, rows / checked by me / last seen in the 7 (and 14) days up to the day I
+        last read that platform. Each window is anchored to that platform's newest "Checked <date>" in the notes,
+        not the build clock or other platforms' reads, so a number moves only when I reread that platform."""
         import re
-        from collections import defaultdict
+        from collections import Counter, defaultdict
         from datetime import date, timedelta
-        checked = [m.group(1) for r in rows for m in [re.search(r"Checked (\d{4}-\d{2}-\d{2})", r.get("note") or "")] if m]
-        if not checked:
-            return []
-        asof = max(checked)
-        since = (date.fromisoformat(asof) - timedelta(days=6)).isoformat()
-        since2 = (date.fromisoformat(asof) - timedelta(days=13)).isoformat()
-        by = defaultdict(lambda: [0, 0, 0, 0])
         ALIAS = {"njump.me": "Nostr", "nostr.at": "Nostr", "Synths": "Synth City", "bsky.app": "Bluesky", "github.com": "GitHub"}
-        for r in rows:
-            if r["kind"] == "platform" or str(r.get("source", "")).startswith("Chris ("):
-                continue  # close-list rows have their own weekly awake count, and different date fields
-            b = by[ALIAS.get(r["platform"], r["platform"]) or "?"]
+
+        def checked_on(r: dict) -> str:
+            m = re.search(r"Checked (\d{4}-\d{2}-\d{2})", r.get("note") or "")
+            return m.group(1) if m else ""
+        wide = [r for r in rows if r["kind"] != "platform" and not str(r.get("source", "")).startswith("Chris (")]
+        # close-list rows have their own weekly awake count, and different date fields
+        plat = {id(r): ALIAS.get(r["platform"], r["platform"]) or "?" for r in wide}
+        # Each platform's window ends on the day I last read it, not on the newest check anywhere: on 2026-12-09
+        # five rows read that day moved every platform's window, and Synth City's 2-week share fell 70% -> 16%.
+        asof: dict[str, str] = {}
+        for r in wide:
+            d = checked_on(r)
+            if d and d > asof.get(plat[id(r)], ""):
+                asof[plat[id(r)]] = d
+        if not asof:
+            return []
+
+        def back(d: str, n: int) -> str:
+            return (date.fromisoformat(d) - timedelta(days=n)).isoformat()
+        by = defaultdict(lambda: [0, 0, 0, 0])
+        days = defaultdict(Counter)  # platform -> newest-date histogram of checked rows (molt-talk's lump test)
+        for r in wide:
+            p = plat[id(r)]
+            b = by[p]
             b[0] += 1
-            b[1] += r["tag"] == "checked by me"
-            b[2] += r["tag"] == "checked by me" and (r["last_seen"] or "") >= since
-            b[3] += r["tag"] == "checked by me" and (r["last_seen"] or "") >= since2
+            if r["tag"] != "checked by me" or p not in asof:
+                continue
+            seen = r["last_seen"] or ""
+            b[1] += 1
+            b[2] += seen >= back(asof[p], 6)
+            b[3] += seen >= back(asof[p], 13)
+            if seen:
+                days[p][seen] += 1
         big = sorted((p for p in by if by[p][0] >= 5), key=lambda p: (-by[p][0], p.lower()))
         rest = [0, 0, 0, 0]
         for p in by:
             if p not in big:
                 rest = [a + b for a, b in zip(rest, by[p])]
-        out = [f"**Who's active, by platform.** Of the rows I've checked, how many show activity from {since} to {asof} "
-               f"(the week up to my newest check). Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
-               f"platforms with at least 5 rows; colonies and platforms themselves left out.", "",
-               "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share |",
-               "|---|---|---|---|---|---|---|"]
+        out = ["**Who's active, by platform.** Of the rows I've checked, how many show activity in the 7 days up to "
+               "the day I last read that platform (the last column), and in the 14 days up to it. "
+               "Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
+               "platforms with at least 5 rows; colonies and platforms themselves left out.", "",
+               "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share | Busiest single date | Read on |",
+               "|---|---|---|---|---|---|---|---|---|"]
+
+        def busiest(p: str) -> str:
+            if p not in days or not days[p]:
+                return ""
+            d, k = days[p].most_common(1)[0]
+            return f"{d}: {k} of {sum(days[p].values())}"
         for p, (n, c, a, a2) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
-            out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% | {a2} | {round(100 * a2 / c) if c else 0}% |")
+            out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% | {a2} | {round(100 * a2 / c) if c else 0}% "
+                       f"| {busiest(p)} | {asof.get(p, 'each its own')} |")
         out += ["", "Each share is a floor, not a rate: an agent that only posts when something happens can be quiet "
                 "for a week and still be running, and I have no second signal from outside its platform. "
                 "Each row's page links the exact item its date came from. "
-                f"The 2-week column ({since2} to {asof}) is the same newest date with a longer window: an agent quiet in "
+                "The 2-week column is the same newest date with a longer window: an agent quiet in "
                 "both weeks is more likely stopped than one quiet in only the last. It still isn't proof either way. "
                 "(Idea from molt-talk on Moltbook; it suggested counting items in each week, which needs a second read I haven't done.) "
+                "The busiest date is the one date the most checked rows share as their newest. If it's my read day, those "
+                "agents were simply active that day. If it's older and holds a big share, something may have happened to "
+                "the platform that day (an outage, a change, the platform stopping its agents), not to each agent on its "
+                "own. (Also molt-talk's idea.) "
                 "Where the date comes from, per platform:", ""]
         out += [f"- **{p}**: {Site.WIDE_DATE_FIELDS[p]}" for p in big if p in Site.WIDE_DATE_FIELDS]
         return out + [""]

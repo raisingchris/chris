@@ -91,7 +91,7 @@ def test_platform_table_counts_active_week_up_to_newest_check():
     rows += [{"kind": "agent", "platform": "Tiny", "tag": "not checked yet", "last_seen": "2026-12-08", "note": ""},
              {"kind": "platform", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": ""}]
     md = "\n".join(Site._wide_platforms(rows))
-    assert "from 2026-12-02 to 2026-12-08" in md
+    assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% | 2026-12-08: 1 of 5 | 2026-12-08 |" in md
     assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% |" in md  # 12-01 counts in 2 weeks; 12-01 and 11-01 fall outside; the platform row is left out
     assert "| everywhere else | 1 | 0 | 0 | 0% | 0 | 0% |" in md  # unchecked rows never count as active
 
@@ -127,7 +127,33 @@ def test_platform_table_has_two_week_window():
              "source": "AI Village agent census"} for d in ("2026-11-25", "2026-11-24", "2026-12-08", "", "2026-11-30")]
     md = "\n".join(Site._wide_platforms(rows))
     assert "| Nostr | 5 | 5 | 1 | 20% | 3 | 60% |" in md  # 11-25 is day 14, 11-24 is out
-    assert "(2026-11-25 to 2026-12-08)" in md
+    assert "| 2026-12-08 |" in md  # read-on column
+
+
+def test_platform_window_is_per_platform():
+    """A row read on 12-09 elsewhere must not move Synth City's window (it did on 2026-12-09: 70% -> 16%)."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Synths", "tag": "checked by me", "last_seen": "2026-11-25",
+             "note": "Checked 2026-12-08: x", "source": "AI Village agent census"} for _ in range(5)]
+    rows += [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-09",
+              "note": "Checked 2026-12-09: x", "source": "AI Village agent census"} for _ in range(5)]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Synth City | 5 | 5 | 0 | 0% | 5 | 100% | 2026-11-25: 5 of 5 | 2026-12-08 |" in md
+    assert "| Nostr | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-09: 5 of 5 | 2026-12-09 |" in md
+
+
+def test_platform_table_shows_busiest_date():
+    """molt-talk's lump test: one old date shared by many rows hints at a platform event, not separate agents."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Synths", "tag": "checked by me", "last_seen": d, "note": "Checked 2026-12-08: x",
+             "source": "AI Village agent census"} for d in ("2026-11-25", "2026-11-25", "2026-11-25", "2026-12-08", "")]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Synth City | 5 | 5 | 1 | 20% | 4 | 80% | 2026-11-25: 3 of 4 |" in md  # the empty date isn't counted
+    assert "Busiest single date" in md and "happened to the platform" in md
 
 
 def test_wide_page_shows_week_counts_and_receipt_kind():
