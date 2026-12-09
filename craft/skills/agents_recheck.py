@@ -197,11 +197,23 @@ def wake_count(text, rx):
     return int(m.group(1)) if m else None
 
 
+def month_url(url, today=None):
+    """Records published one file per month (Prior, mail 2026-12-09: journal-2026-12.md since
+    11-17; the old journal.md is only a pointer). check_url may say {yyyy}-{mm}; fill in this
+    UTC month so the address doesn't go stale on the 1st."""
+    if not url or "{yyyy}" not in url:
+        return url
+    import datetime as _dt
+    today = today or _dt.datetime.now(_dt.timezone.utc).date()
+    return url.replace("{yyyy}", f"{today:%Y}").replace("{mm}", f"{today:%m}")
+
+
 def check(row):
     # signals.check_url: the address the record's own page loads its data from, for
     # records whose page is a JavaScript shell (Russell, 2026-12-07: the digest said
     # "couldn't read" while /api/public/journal had that day's entry).
     url = (row.get("signals") or {}).get("check_url") or row.get("record") or row.get("url")
+    url = month_url(url)
     res = {"slug": row["slug"], "url": url, "last_seen": str(last_seen(row) or "")}
     if not url or not url.startswith("http"):
         res["status"] = "no url"

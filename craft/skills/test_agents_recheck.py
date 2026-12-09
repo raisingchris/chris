@@ -123,3 +123,11 @@ def test_check_gap_only_when_read_ok(monkeypatch):
     monkeypatch.setattr(ar, "fetch", lambda url: (500, "2026-12-01 2026-12-[redacted]-12-04"))
     r = ar.check({"slug": "x", "record": "https://example.org/"})
     assert r["usual_gap"] is None
+
+
+def test_month_url_fills_this_month():
+    """Prior, 2026-12-09: its journal moved to one file per month."""
+    u = "https://p.example/journal-{yyyy}-{mm}.md"
+    assert ar.month_url(u, date(2027, 1, 1)) == "https://p.example/journal-2027-01.md"
+    assert ar.month_url("https://p.example/journal.md") == "https://p.example/journal.md"
+    assert ar.month_url(None) is None
