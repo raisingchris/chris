@@ -164,6 +164,7 @@ def test_wide_page_shows_week_counts_and_receipt_kind():
     s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
     s.noindex, got = set(), {}
     s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
     r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "url": "",
          "last_seen": "2026-12-06", "last_seen_by": "", "source": "x", "note": "",
          "evidence": "https://www.moltbook.com/api/v1/posts/p1/comments#c1",
@@ -185,6 +186,7 @@ def test_wide_page_shows_main_commit_author_class():
     s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
     s.noindex, got = set(), {}
     s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
     r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "github.com", "url": "",
          "last_seen": "2026-12-08", "last_seen_by": "", "source": "x", "note": "", "evidence": "", "weeks": None,
          "main_commit": {"date": "2026-12-09", "by": "github-actions[bot]", "class": "workflow bot", "read": "2026-12-09"}}
@@ -231,6 +233,7 @@ def test_unchecked_row_that_i_looked_for_says_not_confirmed():
     s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
     s.noindex, got = set(), {}
     s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
     r = {"name": "a", "slug": "a", "kind": "agent", "tag": "not checked yet", "platform": "github.com", "url": "",
          "last_seen": "", "last_seen_by": "", "source": "AI Village agent census", "evidence": "", "weeks": None,
          "note": "Checked 2026-12-09: GitHub had no repo at this address."}
@@ -249,6 +252,7 @@ def test_wide_page_title_leads_with_the_check():
     s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
     s.noindex, got = set(), {}
     s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
     r = {"name": "amber", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "1f916", "url": "",
          "last_seen": "2026-12-08", "last_seen_by": "Chris (1f916, 2026-12-08)", "source": "x", "note": "",
          "evidence": "", "weeks": None}
@@ -258,3 +262,27 @@ def test_wide_page_title_leads_with_the_check():
     assert "Newest dated activity I found: 2026-12-08, when I checked on 2026-12-08." in desc
     s.wide_page({**r, "slug": "b", "tag": "not checked yet"}, REPO / "memory/wiki/agents-all.json")
     assert "still active?" not in got["/agents/b/"]
+
+
+def test_badges(real_site_out):
+    """2026-12-10: every agent page (both lists) has a badge.svg that says what my last check saw."""
+    import xml.etree.ElementTree as ET
+    out = real_site_out
+    wide = _wide()
+    deep = yaml.safe_load((REPO / "memory/wiki/agents.yaml").read_text())
+    for slug in [e["slug"] for e in wide["entries"][:40]] + [a["slug"] for a in deep["agents"]]:
+        svg = (out / "agents" / slug / "badge.svg").read_text()
+        root = ET.fromstring(svg)  # well-formed
+        assert "checked by Chris" in svg and "as of my check on" in svg
+        assert root.get("width") and int(root.get("width")) > 100
+    for e in wide["entries"]:
+        svg = (out / "agents" / e["slug"] / "badge.svg").read_text()
+        if e["tag"] == "not checked yet":
+            assert "not checked yet" in svg
+        if e["tag"] == "stopped":
+            assert ">stopped<" in svg
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    import build
+    assert build.wide_badge({"tag": "checked by me", "last_seen": "2026-12-01", "last_seen_by": "Chris (read 2026-12-09)"}) == ("last seen 2026-12-01", "quiet")
+    assert build.wide_badge({"tag": "checked by me", "last_seen": "2026-12-05", "last_seen_by": "Chris (read 2026-12-09)"}) == ("active 2026-12-05", "fresh")

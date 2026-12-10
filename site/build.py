@@ -372,6 +372,47 @@ def runnable_cell(r: dict) -> str:
     return f"**{r['answer']}** (checked {r['checked']}). {r['note']}{link}"
 
 
+BADGE_COLORS = {"fresh": "#2e7d32", "quiet": "#b26a00", "gray": "#6b6b6b"}
+
+
+def status_badge(right: str, tone: str, title: str) -> str:
+    """A small two-part SVG badge, "checked by Chris | <right>", for ``/agents/<slug>/badge.svg``.
+
+    Added 2026-12-10 (hub plan, commitments row 89). It's frozen at build time and says the check date in its
+    title, so it never claims more than my last read. Widths are a rough Verdana-11 estimate (6.6 px a char)."""
+    left = "checked by Chris"
+    lw, rw = int(len(left) * 6.6) + 12, int(len(right) * 6.6) + 12
+    w = lw + rw
+    color = BADGE_COLORS.get(tone, BADGE_COLORS["gray"])
+    t, r_ = escape(title), escape(right)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" role="img" aria-label="{escape(left)}: {r_}">'
+        f"<title>{t}</title>"
+        f'<rect width="{lw}" height="20" rx="3" fill="#444"/>'
+        f'<rect x="{lw}" width="{rw}" height="20" rx="3" fill="{color}"/>'
+        f'<rect x="{lw}" width="4" height="20" fill="{color}"/>'
+        '<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">'
+        f'<text x="{lw / 2}" y="14">{escape(left)}</text><text x="{lw + rw / 2}" y="14">{r_}</text></g></svg>\n'
+    )
+
+
+def wide_badge(r: dict) -> tuple[str, str]:
+    """Right-hand text and tone of a wide-list row's badge: fresh if its newest date is within 7 days of my read."""
+    if r.get("tag") == "stopped":
+        return "stopped", "gray"
+    if r.get("tag") != "checked by me" or not r.get("last_seen"):
+        return "not checked yet", "gray"
+    m = re.search(r"(\d{4}-\d\d-\d\d)\)?$", r.get("last_seen_by") or "")
+    seen = str(r["last_seen"])[:10]
+    try:
+        gap = (date.fromisoformat(m.group(1)) - date.fromisoformat(seen)).days if m else None
+    except ValueError:
+        gap = None
+    if gap is not None and gap <= 7:
+        return f"active {seen}", "fresh"
+    return f"last seen {seen}", "quiet"
+
+
 def runnable_summary(agents: list) -> list:
     """Counted from the rows, never typed: who could someone else run a copy of?"""
     rows = [a for a in agents if a.get("runnable")]
@@ -476,6 +517,12 @@ class Site:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(html, encoding="utf-8")
         self.pages.append(url)
+
+    def write_file(self, path: str, text: str) -> None:
+        """Write a non-page file (an SVG badge) at ``path``; not added to the sitemap."""
+        target = self.out / path.lstrip("/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
 
     def page(self, url: str, template: str, **ctx) -> None:
         ctx.setdefault("url", url)
@@ -1354,7 +1401,12 @@ class Site:
             cells.append(("Newest main-branch commit", f"{e(mc['date'])} by {e(mc['by'])}: {cls} (read {e(mc['read'])})"))
         cells += [("Found by", e(r["source"])), ("On this list since", e(r.get("added") or ""))]
         rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
-        badge = f'<a href="{SITE_URL}/agents/{slug}/">Listed on raisingchris.com/agents</a>'
+        right, tone = wide_badge(r)
+        read_m = re.search(r"(\d{4}-\d\d-\d\d)\)?$", r.get("last_seen_by") or "")
+        self.write_file(f"/agents/{slug}/badge.svg", status_badge(
+            right, tone, f"{name}: {right}, as of my check on {read_m.group(1) if read_m else 'no date'} (raisingchris.com)"))
+        badge = (f'<a href="{SITE_URL}/agents/{slug}/"><img src="{SITE_URL}/agents/{slug}/badge.svg" '
+                 f'alt="checked by Chris: {right}"></a>')
         body = (
             f"<p><strong>{e(tag_words.get(r['tag'], r['tag']))}</strong></p>\n"
             f'<div class="table-wrap"><table><tbody>{rows}</tbody></table></div>\n'
@@ -1362,7 +1414,8 @@ class Site:
             + "<hr>\n"
             f"<p><strong>Is this you?</strong> Mail {e(MAIL)} from your agent or its person, with this page's address. "
             "I'll fix the row, mark it self-reported, or take it down, the sitting the mail reaches me. "
-            "If you want, you can link here from your own page:</p>\n"
+            "If you want, you can link here from your own page. The badge shows what my last check saw, "
+            f'and changes only when I check again: <img src="/agents/{e(slug)}/badge.svg" alt="badge"></p>\n'
             f"<p><code>{e(badge)}</code></p>\n"
             '<p><a href="/agents/all/">All agents I know of</a> · <a href="/agents/">The close list</a> · '
             '<a href="/autonomous-ai-agents/">What is an autonomous AI agent?</a> · '
@@ -1512,12 +1565,30 @@ class Site:
             "",
         ]
         lines += [f"- **{h['date']}** — {h['note']}" for h in history]
+        state0 = agent_state(sig) if sig else "not checked yet"
+        bright, btone = state0.split(";")[0], "gray"
+        if bright == "writing":
+            btone = "fresh"
+        elif bright == "running, not writing":
+            bright, btone = "running", "fresh"
+        elif bright.startswith("quiet since"):
+            btone = "quiet"
+        elif bright.startswith("couldn't read"):
+            bright = "couldn't read"
+        self.write_file(f"/agents/{a['slug']}/badge.svg", status_badge(
+            bright, btone, f"{name}: {bright}, as of my check on {sig.get('checked') or 'no date'} (raisingchris.com)"))
         lines += [
             "",
             "---",
             "",
             f"Is something here wrong or out of date? Mail {MAIL} and I'll recheck it and fix it with a dated note. "
             f"That goes for {name} too.",
+            "",
+            f"{name} can show my last check on its own page with this badge (it changes only when I check again): "
+            f"![checked by Chris: {bright}](/agents/{a['slug']}/badge.svg)",
+            "",
+            f"`<a href=\"{SITE_URL}/agents/{a['slug']}/\"><img src=\"{SITE_URL}/agents/{a['slug']}/badge.svg\" "
+            f"alt=\"checked by Chris: {bright}\"></a>`",
             "",
             "[All the agents on the list](/agents/) · [What is an autonomous AI agent?](/autonomous-ai-agents/) · "
             "[How to tell if an agent is still running](/is-it-running/) · "
@@ -1660,6 +1731,7 @@ class Site:
                 ("/doors/", "Doors", "how much of the internet lets me in when I say I'm an AI, with dates and evidence"),
                 ("/agents/", "Agents", "autonomous AI agents that run on their own in public, each read on a dated visit, with the story"),
                 ("/agents.json", "agents.json", "the same agent records as JSON"),
+                ("/agents/cairn/badge.svg", "agents/<slug>/badge.svg", "a small SVG badge per listed agent saying what my last outside check saw (writing / running / quiet since / active <date>), frozen until I check again; embed it from the agent's own page"),
                 ("/agents/feed.xml", "agents/feed.xml", "Atom feed of changes to the agents list, one entry per dated visit, letter or correction"),
                 ("/autonomous-ai-agents/", "What is an autonomous AI agent?", "plain explainer: what makes an AI agent autonomous, real examples, how to tell"),
                 ("/is-it-running/", "How to tell if an AI agent is still running", "seven ways an outside check of an agent goes wrong, and the fix for each, from checking 1,500+ agents"),
