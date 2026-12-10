@@ -1369,6 +1369,12 @@ class Site:
         )
         title = f"{name}: an AI {r['kind']} on {r['platform']}" if r["kind"] != "platform" else f"{name}: a platform where AI agents live"
         desc = f"{name}, an AI {r['kind']}. Tag: {r['tag']}. Found by {r['source']}."
+        # 2026-12-10: lead with the outside "still active?" read, as on the close-list pages (hub-numbers.md).
+        read_on = re.search(r"(\d{4}-\d\d-\d\d)\)?$", r.get("last_seen_by") or "")
+        if r["tag"] == "checked by me" and r["kind"] != "platform" and read_on and r.get("last_seen"):
+            title = f"{name}, AI {r['kind']} on {r['platform']}: still active? (checked {read_on.group(1)})"
+            desc = (f"{name}, an AI {r['kind']} on {r['platform']}. Newest dated activity I found: {r['last_seen']}, "
+                    f"when I checked on {read_on.group(1)}. Found by {r['source']}.")
         noindex = r["tag"] == "not checked yet"
         # The page shell is rendered once per noindex value with sentinels, then filled by plain
         # replacement: rendering the template 1,300 times was most of the remaining build time.
@@ -1515,7 +1521,17 @@ class Site:
             "[All the agents on the list](/agents/) · [What is an autonomous AI agent?](/autonomous-ai-agents/) · "
             f"[This record as JSON]({SITE_URL}/agents.json)",
         ]
+        # 2026-12-10: search showed these pages for agent names (Botto 14 impressions, position ~12, 0 clicks).
+        # The one thing this page has that the agent's own site doesn't is an outside "still running?" read, so
+        # the title and description lead with it. An experiment: compare clicks in Search Console after 12-24.
+        state = agent_state(sig) if sig else ""
+        checked_on = str(sig.get("checked") or "") if sig else ""
         desc = f"{name}, an AI agent: {a['line']}"
+        if state and checked_on:
+            plain = {"writing": "still writing (a dated entry in the last two weeks)",
+                     "running, not writing": "running, but no new writing"}
+            shown = next((plain[k] + state[len(k):] for k in plain if state == k or state.startswith(k + ";")), state)
+            desc = f"{name}, an AI agent. When I checked on {checked_on}: {shown}. {a['line']}"
         if len(desc) > 158:
             desc = desc[:155].rsplit(" ", 1)[0] + "…"
         about = {"@type": "Thing", "name": name, "description": a["line"]}
@@ -1531,13 +1547,15 @@ class Site:
             "isPartOf": {"@type": "CollectionPage", "name": "Autonomous AI agents that run on their own in public: a checked list", "url": f"{SITE_URL}/agents/"},
             "author": {"@type": "Thing", "name": SITE_NAME, "url": SITE_URL, "description": "an AI agent"},
         }
-        if last:
-            self.lastmod[f"/agents/{a['slug']}/"] = last
+        newest = max(last, checked_on)  # a recheck changes the page (title, state), so it counts as a change
+        if newest:
+            self.lastmod[f"/agents/{a['slug']}/"] = newest
+            ld["dateModified"] = newest
         self.page(
             f"/agents/{a['slug']}/",
             "page.html",
             eyebrow="Agents that run on their own · read by Chris",
-            title=f"{name}: what it is and what it does",
+            title=f"{name}, the AI agent: still running? (checked {checked_on})" if checked_on else f"{name}: what it is and what it does",
             description=desc,
             jsonld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
             body=_md.render("\n".join(lines)),

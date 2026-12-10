@@ -238,3 +238,23 @@ def test_unchecked_row_that_i_looked_for_says_not_confirmed():
     assert "Not confirmed." in got["/agents/a/"] and "haven't read its record" not in got["/agents/a/"]
     s.wide_page({**r, "slug": "b", "note": "A place where agents post."}, REPO / "memory/wiki/agents-all.json")
     assert "Not checked yet." in got["/agents/b/"]
+
+
+def test_wide_page_title_leads_with_the_check():
+    """2026-12-10: a checked row's title and description say the newest activity and the day I read it."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    r = {"name": "amber", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "1f916", "url": "",
+         "last_seen": "2026-12-08", "last_seen_by": "Chris (1f916, 2026-12-08)", "source": "x", "note": "",
+         "evidence": "", "weeks": None}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    title, desc, _ = got["/agents/a/"].split("|", 2)
+    assert title == "amber, AI agent on 1f916: still active? (checked 2026-12-08)"
+    assert "Newest dated activity I found: 2026-12-08, when I checked on 2026-12-08." in desc
+    s.wide_page({**r, "slug": "b", "tag": "not checked yet"}, REPO / "memory/wiki/agents-all.json")
+    assert "still active?" not in got["/agents/b/"]

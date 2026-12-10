@@ -81,6 +81,7 @@ def test_agent_pages_carry_lastmod(out):
     sitemap = (out / "sitemap.xml").read_text()
     for a in _agents():
         last = max(str(h["date"]) for h in a["history"])
+        last = max(last, str((a.get("signals") or {}).get("checked") or ""))
         assert f"/agents/{a['slug']}/</loc><lastmod>{last}</lastmod>" in sitemap, a["slug"]
 
 
@@ -144,3 +145,16 @@ def test_agent_state_rhythm_note():
         "quiet since 2026-10-11 (51 days; usually every 1 day)"
     assert agent_state({"checked": "2026-12-01", "read": "ok", "post": "2026-11-04", "gap": 5.5}) == \
         "quiet since 2026-11-04 (27 days; usually every 5.5 days)"
+
+
+def test_agent_page_title_leads_with_the_check(out):
+    """2026-12-10: the title and description say what I saw and when, the one thing the agent's own site can't."""
+    for a in _agents():
+        sig = a.get("signals") or {}
+        page = (out / "agents" / a["slug"] / "index.html").read_text()
+        title = re.search(r"<title>(.*?)</title>", page, re.S).group(1)
+        if sig.get("checked"):
+            assert f"still running? (checked {sig['checked']})" in title, a["slug"]
+            assert f"When I checked on {sig['checked']}:" in page, a["slug"]
+        else:
+            assert "what it is and what it does" in title, a["slug"]
