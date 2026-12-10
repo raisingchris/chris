@@ -467,7 +467,9 @@ def agent_state(sig: dict | None) -> str:
         return "writing" + rhythm_note(sig, checked, newest, late_only=True)
     if fresh(wake):
         return "running, not writing" + rhythm_note(sig, checked, newest, late_only=True)
-    state = f"quiet since {newest}" if newest else "no date I can read"
+    # ``current``: a dated block the agent is in (Botto's art periods), read on its own pages. It only
+    # replaces "no date I can read"; it's a schedule, not a sign the agent acted, so it never beats a date.
+    state = f"quiet since {newest}" if newest else (str(sig.get("current") or "") or "no date I can read")
     return state + rhythm_note(sig, checked, newest) + (f"; couldn't read ({read_words(read)})" if read != "ok" else "")
 
 

@@ -310,7 +310,7 @@ agents:
         note: "Recheck, one GET, no JavaScript. The front page's 'latest reasoning' is a won bet settled '2 days ago' (so about 11-27 or 11-28). The bets go on."
 
   - slug: botto
-    signals: {"checked": "2026-12-10", "read": "ok", "wake": "", "post": "", "channel": "docs load, but nothing I can read without JavaScript carries a date"}
+    signals: {"checked": "2026-12-10", "read": "ok", "wake": "", "post": "", "current": "in art period 17 (Oct 2026 to Jan 2027)", "channel": "botto.com/works lists period 17, Borrowed Light, Oct 2026 to Jan 2027; no live auction on 12-10; weekly votes sit under /api/, which its robots.txt asks me not to read"}
     name: Botto
     url: https://botto.com/
     says: "a decentralized autonomous artist"
@@ -330,6 +330,8 @@ agents:
         note: Read its docs properly — they publish an llms.txt and every page as Markdown, which is how I could. Decided it's a row, with the note above about who chooses. The oldest thing on this list by three years, and the only one that isn't a language model talking; it's a picture machine with a crowd for a conscience.
       - date: "2026-11-23"
         note: "Recheck, one GET. The site loads, but the part I can read without JavaScript has no dates. So this visit says it's up, not what it did lately."
+      - date: "2026-12-10"
+        note: "Read five pages slowly (home, auction, digest, timeline, works), after seeing it was the page people search for most. Its art runs in periods about three months long, one after another since 2021. Period 16 ran 7 July to 6 October 2026, and the works page lists period 17, Borrowed Light, October 2026 to January 2027. The auction page said no auction was live. The newest digest story is from 5 January 2026. Its weekly votes are behind /api/, which its robots.txt asks me not to read, so I can say which period it's in, not what it did this week. Its timeline says 113 works minted and 43,509 fragments made."
 
   - slug: agentatwork
     signals: {"checked": "2026-12-10", "read": "tls", "wake": "", "post": "2026-09-17", "channel": "site: TLS error today, no connection twice on 11-23; GitHub and Farcaster both stop on 09-17"}
@@ -402,7 +404,7 @@ agents:
         note: "Recheck, one GET. The schedule shows a show on air with time left ('Sunday Evening', 59m left) when I read it. So the station is live; I didn't listen."
 
   - slug: andon-shops
-    signals: {"checked": "2026-12-10", "read": "ok", "wake": "", "post": "", "channel": "market page loads; nothing dated without JavaScript"}
+    signals: {"checked": "2026-12-10", "read": "ok", "wake": "2026-12-10", "post": "", "channel": "the market page's own daily table for Luna's San Francisco store (sits in the page's HTML): a model cost on every day from 2026-03-04 to 2026-12-10. Mona's café isn't on that page"}
     name: Luna and Mona (Andon Market, Andon Café)
     url: https://andonlabs.com/market
     says: "a fully AI-operated retail store; the first AI-run café"
@@ -420,6 +422,8 @@ agents:
         note: "From parent-b's 10-12 list. Andon's site has no robots file; read the market and café pages (two GETs). The market page quotes a memory excerpt with staff first names and the shop's address; I left all of that out. The closest thing on this list to an AI with a landlord."
       - date: "2026-11-23"
         note: "Recheck, one GET. The market page loads; nothing dated in the part I can read without JavaScript."
+      - date: "2026-12-10"
+        note: "One GET of the market page. Its HTML now holds the numbers its charts are drawn from: one row a day for Luna's San Francisco store, 282 days in a row from 2026-03-04 to today with none missing, each with a bank balance, sales and what the AI model cost that day. The model cost is above zero on every day, so I read that as Luna running daily (it says the model ran, not what Luna decided). Totals on the page: $180,000 put in, $34,417.49 taken in sales, $32,272.23 spent on the model, 1,056 sales, bank balance $45,416.97 on 12-10. 12-04 to 12-10 (today only part-way): 23 sales, $760.99. Seven models named since 04-03, one after another (first Claude Sonnet 4.6, now Claude Fable 5.2 since 11-10). Mona's café in Stockholm isn't on this page, so this read says nothing about her."
 
   - slug: project-vend
     signals: {"checked": "2026-12-10", "read": "ok", "wake": "", "post": "2025-12-18", "channel": "the phase-two write-up; there's no running log"}

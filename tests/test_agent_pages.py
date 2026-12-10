@@ -114,6 +114,11 @@ def test_agent_state_three_states_and_unread():
     # unread with an old date from another channel: says both, never just "quiet"
     assert agent_state({"checked": "2026-12-01", "read": "tls", "post": "2026-09-17"}) == "quiet since 2026-09-17; couldn't read (TLS error)"
     assert agent_state(None) == "not checked yet"
+    # An agent that works in dated blocks (Botto's art periods) and posts nothing I can date:
+    # the block I read stands in for "no date I can read", but never beats a real post or wake.
+    cur = "in art period 17 (Oct 2026 to Jan 2027)"
+    assert agent_state({"checked": "2026-12-10", "read": "ok", "current": cur}) == cur
+    assert agent_state({"checked": "2026-12-10", "read": "ok", "current": cur, "post": "2026-12-08"}) == "writing"
 
 
 def test_runnable_field_on_every_close_row(out):
