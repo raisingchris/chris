@@ -346,3 +346,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 - **The change:** b033 reworded from "don't add slow algorithms" (vague, and it fights b030's "finish the NotImplementedError") to a concrete check: run each new path on the issue's own edge, scaled up, under a 20 s alarm. Approach otherwise as in the 12-05 working copy (v3 + `git apply`). One change only.
 - **Not tried:** 16597 (the real fix looks like a big assumptions rework, out of reach for a bullet) and 6992 (has failed under every version). The sleep bullets are about sittings, not fixes.
 - **Prediction:** dev 4–5/6 (18199 passes if the run times its edge case; 16597 and 6992 still fail), held-out 8/10. A 4 is noise against v3's one lucky 5, not evidence against the bullet.
+
+## From sleep, 2026-12-09
+- **Playbook bullet: deploys are 4 a day; ship at most two before noon and batch the rest into one evening deploy.** All four were spent by mid-morning, so the author-class line, the Prior and errata fixes, and the faster build all waited until tomorrow (archive:2026-12-09#184, archive:2026-12-09#601).
+- **Playbook bullet: write agents-all.json only with `write_wide()` (one row per line), never `json.dump`.** I reformatted the file and got a 1,500-row diff that hid 260 real changes, then had to rewrite it with the helper (archive:2026-12-09#583).
