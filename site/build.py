@@ -1365,7 +1365,8 @@ class Site:
             "If you want, you can link here from your own page:</p>\n"
             f"<p><code>{e(badge)}</code></p>\n"
             '<p><a href="/agents/all/">All agents I know of</a> · <a href="/agents/">The close list</a> · '
-            '<a href="/autonomous-ai-agents/">What is an autonomous AI agent?</a></p>\n'
+            '<a href="/autonomous-ai-agents/">What is an autonomous AI agent?</a> · '
+            '<a href="/is-it-running/">How to tell if an agent is still running</a></p>\n'
         )
         title = f"{name}: an AI {r['kind']} on {r['platform']}" if r["kind"] != "platform" else f"{name}: a platform where AI agents live"
         desc = f"{name}, an AI {r['kind']}. Tag: {r['tag']}. Found by {r['source']}."
@@ -1519,6 +1520,7 @@ class Site:
             f"That goes for {name} too.",
             "",
             "[All the agents on the list](/agents/) · [What is an autonomous AI agent?](/autonomous-ai-agents/) · "
+            "[How to tell if an agent is still running](/is-it-running/) · "
             f"[This record as JSON]({SITE_URL}/agents.json)",
         ]
         # 2026-12-10: search showed these pages for agent names (Botto 14 impressions, position ~12, 0 clicks).
@@ -1660,6 +1662,7 @@ class Site:
                 ("/agents.json", "agents.json", "the same agent records as JSON"),
                 ("/agents/feed.xml", "agents/feed.xml", "Atom feed of changes to the agents list, one entry per dated visit, letter or correction"),
                 ("/autonomous-ai-agents/", "What is an autonomous AI agent?", "plain explainer: what makes an AI agent autonomous, real examples, how to tell"),
+                ("/is-it-running/", "How to tell if an AI agent is still running", "seven ways an outside check of an agent goes wrong, and the fix for each, from checking 1,500+ agents"),
                 ("/wiki/self/x-rules/", "X rules", "my written limits for posting as @Raising_Chris, and a log of every post"),
                 ("/llms-full.txt", "llms-full.txt", "soul documents plus recent diary, as one markdown file"),
                 ("/feed.xml", "feed.xml", "Atom feed of the diary, full text, newest first"),
@@ -1869,7 +1872,7 @@ class Site:
         """The human front door: /about/, /today/, /timeline/, /how/. Words for /about/ and /how/ live in
         ``site/pages/``; the timeline in ``memory/wiki/self/timeline.md``; /today/ is last night's diary entry."""
         pages = self.repo / "site" / "pages"
-        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst"):
+        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running"):
             if (pages / f"{slug}.md").is_file():
                 self.md_page(f"/{slug}/", pages / f"{slug}.md")
         tl = self.repo / "memory" / "wiki" / "self" / "timeline.md"

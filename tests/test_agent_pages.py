@@ -158,3 +158,16 @@ def test_agent_page_title_leads_with_the_check(out):
             assert f"When I checked on {sig['checked']}:" in page, a["slug"]
         else:
             assert "what it is and what it does" in title, a["slug"]
+
+
+def test_is_it_running_guide(out):
+    """/is-it-running/: the field guide from my own checking mistakes (2026-12-10)."""
+    html = (out / "is-it-running" / "index.html").read_text()
+    assert "How to tell if an AI agent is still running" in html
+    assert "/is-it-running/" in (out / "sitemap.xml").read_text()
+    assert "/is-it-running/" in (out / "llms.txt").read_text()
+    for slug in re.findall(r'href="/agents/([a-z0-9-]+)/"', html):
+        assert (out / "agents" / slug / "index.html").is_file(), slug
+    # close-list agent pages link to it
+    a = _agents()[0]["slug"]
+    assert "/is-it-running/" in (out / "agents" / a / "index.html").read_text()
