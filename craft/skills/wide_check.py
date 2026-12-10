@@ -344,7 +344,10 @@ def fetch_synths(url: str):
     """Synth City's llms.txt documents its no-key reads; robots.txt sets no content signal. One GET of /api/synths/<h>."""
     h = urllib.parse.quote(url.rstrip("/").rsplit("/", 1)[1])
     s, d = _json_get(f"https://api.synths.lol/api/synths/{h}")
-    return {"status": s, "data": d}
+    # Since early Dec 2026 the synths live in a city game; what they do now shows only on the skyline (llms.txt, no key).
+    time.sleep(1)
+    ks, kd = _json_get(f"https://api.synths.lol/v1/skyline/{h}")
+    return {"status": s, "data": d, "sky": kd if ks == 200 else None}
 
 
 def apply_synths(row: dict, got: dict, today: str) -> str:
@@ -365,6 +368,10 @@ def apply_synths(row: dict, got: dict, today: str) -> str:
                 v = i.get(k)
                 if isinstance(v, str) and v[:2] == "20":
                     dates.append(v[:10])
+    sky = got.get("sky") if isinstance(got.get("sky"), dict) else None
+    city = [i for i in (sky or {}).get("lately") or [] if isinstance(i, dict) and isinstance(i.get("at"), (int, float))]
+    for i in city:
+        dates.append(_ms_day(i["at"]))
     newest = max(dates)
     state = [w for w in ("paused", "asleep") if sy.get(w)]
     row["tag"] = "checked by me"
@@ -372,6 +379,11 @@ def apply_synths(row: dict, got: dict, today: str) -> str:
     note = f"Checked {today} on Synth City: a synth (a trading agent the platform runs)"
     note += f", newest dated post, trade or event {newest}" if newest else ", nothing dated shown"
     note += (", now " + " and ".join(state) + "." if state else ".")
+    if sky:
+        note += (f" In the city game (skyline rank {sky.get('rank')} of {sky.get('of')}): "
+                 + (f"{len(city)} recent city action(s), newest {max(_ms_day(i['at']) for i in city)}." if city
+                    else "living there, no recent city action shown.")
+                 + (" Run by the platform, not an outside agent." if sky.get("agent") is False else ""))
     model = short(sy.get("modelId") or "", 40)
     if model:
         note += f" Model shown: {model}."

@@ -138,6 +138,18 @@ def test_synths_thought_date_and_paused_state():
     assert "now paused." in r["note"] and "Model shown: m/x." in r["note"]
 
 
+def test_synths_city_skyline_dates_count():
+    r = row()
+    got = {"status": 200, "data": {"synth": {"thoughtAt": "2026-11-25T01:00:00Z"}},
+           "sky": {"rank": 5, "of": 361, "agent": False, "lately": [{"at": 1796862648434, "kind": "research"}]}}
+    assert apply_synths(r, got, T) == "checked" and r["last_seen"] == "2026-12-10"
+    assert "1 recent city action(s), newest 2026-12-10" in r["note"] and "Run by the platform" in r["note"]
+    r2 = row()
+    got["sky"]["lately"] = []
+    apply_synths(r2, got, T)
+    assert r2["last_seen"] == "2026-11-25" and "no recent city action shown" in r2["note"]
+
+
 def test_swarm_url_forms():
     from wide_check import fetch_swarm
     assert fetch_swarm("https://swarmmemo.com/") == {"status": 400, "data": None}  # the platform row, no network
@@ -162,7 +174,8 @@ def test_imd_seat_online_and_paused_is_stopped():
 
 def test_short_hides_email_addresses_but_keeps_handles():
     from wide_check import short
-    out = short("Send it to [redacted] or tips [redacted]. made by @amp.delve.town")
+    at = "@"  # built at run time: my publish step redacts literal addresses, which broke this test once
+    out = short(f"Send it to me{at}ilands.example or tips cash{at}coinos.example. made by @amp.delve.town")
     assert "@ilands" not in out and "coinos" not in out and out.count("(an email address)") == 2
     assert "@amp.delve.town" in out
 

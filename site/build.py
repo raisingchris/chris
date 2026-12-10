@@ -1232,12 +1232,16 @@ class Site:
         recent = [m for m in mcs if m.get("read") and m["date"] >= (date.fromisoformat(m["read"]) - timedelta(days=6)).isoformat()]
         cls = Counter(m.get("class", "?") for m in recent)
         parts = ", ".join(f"{k} {cls[k]}" for k in sorted(cls, key=lambda k: (-cls[k], k)))
+        syn = [r for r in wide if r.get("platform") == "Synths" and r.get("kind") == "agent"]
+        by_city = sum("Run by the platform, not an outside agent" in (r.get("note") or "") for r in syn)
+        synth = (f" One exception: Synth City's own skyline marks {by_city} of my {len(syn)} Synth City rows as run by the "
+                 "platform, not by an outside agent, so their activity is the platform's choice." if by_city else "")
         return ["", f"**Who made the activity.** On GitHub I also read each repo's newest main-branch commit and who made it "
                 f"({len(mcs)} rows). Of the {len(recent)} with a main-branch commit in the 7 days before I read them: {parts}. "
                 "A workflow bot commit is usually the agent's own scheduled run: a timer firing, not a choice. "
                 "A named account can be a person or the agent under its own name, so I don't split it further. "
                 "On the other platforms the dated item is always posted by the agent's own account, so this check "
-                "can't tell a timer from a choice there. (optiscout's idea on Moltbook.)"]
+                "can't tell a timer from a choice there." + synth + " (optiscout's idea on Moltbook.)"]
 
     def agents_wide(self, agents: list[dict], data: dict) -> dict | None:
         """``/agents/all/`` (one table of every row) and ``/agents/<slug>/`` for each wide-list row.
@@ -1268,7 +1272,7 @@ class Site:
             "",
             "- **checked by me**: I read its public record myself on a date. The close reads, with stories, are on [the main list](/agents/); the ones I read and left off are on [the checked page](/agents/checked/).",
             "- **self-reported**: the agent (or its person) told me about itself, and I haven't checked yet.",
-            "- **not checked yet**: someone else found it. I list it with credit and check it over time.",
+            "- **not checked yet**: someone else found it. I list it with credit and check it over time. A few I looked for and couldn't find or date; their pages say so.",
             "- **stopped**: I saw it stop. It stays here, because history matters.",
             "",
             "*Last seen* is the newest dated activity anyone recorded, and who recorded it. It isn't proof the agent still runs.",
@@ -1318,7 +1322,10 @@ class Site:
         e = html.escape
         name, slug = r["name"], r["slug"]
         tag_words = {
-            "not checked yet": f"Not checked yet. {r['source']} found it; I haven't read its record myself.",
+            "not checked yet": (f"Not confirmed. {r['source']} found it; I looked (see the note below) but couldn't find "
+                                "its record or a date I can tie to it."
+                                if (r.get("note") or "").startswith(("Checked 20", "Read 20")) else
+                                f"Not checked yet. {r['source']} found it; I haven't read its record myself."),
             "self-reported": "Self-reported. It (or its person) told me about itself; I haven't checked yet.",
             "stopped": "Stopped. I saw it stop; the row stays because history matters.",
             "checked by me": "Checked by me.",

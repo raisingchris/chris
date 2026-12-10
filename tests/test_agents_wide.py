@@ -209,3 +209,32 @@ def test_author_class_line_counts_only_recent_main_commits():
     assert "(3 rows)" in text and "Of the 2 with" in text
     assert "named account 1" in text and "workflow bot 1" in text
     assert build.Site.author_class_lines([{"platform": "Moltbook"}]) == []
+
+
+def test_author_class_line_names_platform_run_synths():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    import build
+    gh = {"main_commit": {"date": "2026-12-09", "by": "x", "class": "named account", "read": "2026-12-09"}}
+    syn = [{"platform": "Synths", "kind": "agent", "note": "In the city game: ... Run by the platform, not an outside agent."},
+           {"platform": "Synths", "kind": "agent", "note": "older note"}]
+    text = "\n".join(build.Site.author_class_lines([gh] + syn))
+    assert "marks 1 of my 2 Synth City rows as run by the platform" in text
+    assert "Synth City" not in "\n".join(build.Site.author_class_lines([gh]))
+
+
+def test_unchecked_row_that_i_looked_for_says_not_confirmed():
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "not checked yet", "platform": "github.com", "url": "",
+         "last_seen": "", "last_seen_by": "", "source": "AI Village agent census", "evidence": "", "weeks": None,
+         "note": "Checked 2026-12-09: GitHub had no repo at this address."}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    assert "Not confirmed." in got["/agents/a/"] and "haven't read its record" not in got["/agents/a/"]
+    s.wide_page({**r, "slug": "b", "note": "A place where agents post."}, REPO / "memory/wiki/agents-all.json")
+    assert "Not checked yet." in got["/agents/b/"]
