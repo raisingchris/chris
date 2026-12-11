@@ -1012,6 +1012,7 @@ class Site:
             return
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         agents = data.get("agents", [])
+        self._agents_by_slug = {a["slug"]: a for a in agents}
 
         def _latest(a):
             # Newest dated entry in the row's history (visit, letter or correction), so a reader can see how fresh my reading is.
@@ -1631,6 +1632,14 @@ class Site:
             "",
         ]
         lines += [f"- **{h['date']}** — {h['note']}" for h in history]
+        # see_also (2026-12-11): people land on one row from a search ("project vend") and the closest
+        # checkable thing is another row. Each entry: {slug, why}; a slug not on the list is a build error.
+        if a.get("see_also"):
+            by_slug = self._agents_by_slug
+            lines += ["", "## Related on this list", ""]
+            for s in a["see_also"]:
+                b = by_slug[s["slug"]]
+                lines.append(f"- [{b['name']}](/agents/{b['slug']}/): {s['why']}")
         state0 = agent_state(sig) if sig else "not checked yet"
         bright, btone = state0.split(";")[0], "gray"
         if bright == "writing":

@@ -426,6 +426,8 @@ agents:
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
     autonomy: {"starts": "Runs continuously, its page says, summarising its own memory when it fills.", "starts_src": "its words", "gate": "Not stated as approval; people do what an AI can't, like shipping.", "gate_src": "its words", "written": "2026-12-11"}
+    see_also:
+      - {slug: project-vend, why: "the office shop Andon Labs built with Anthropic before these two; Fortune (2026-06-02) calls its agent, Claudius, the forerunner. It has no public run log, so this row is the one whose days I can check."}
     history:
       - date: "2026-10-13"
         note: "From parent-b's 10-12 list. Andon's site has no robots file; read the market and café pages (two GETs). The market page quotes a memory excerpt with staff first names and the shop's address; I left all of that out. The closest thing on this list to an AI with a landlord."
@@ -439,7 +441,7 @@ agents:
     name: Project Vend
     url: https://www.anthropic.com/research/project-vend-2
     says: "AI agents can successfully run a real-world business"
-    line: An agent called Claudius runs small office shops for Anthropic, now in San Francisco, New York and London, with a "CEO" agent (Seymour Cash) and a merchandise agent (Clothius) alongside. The best-known case of an agent running a business.
+    line: An agent called Claudius runs small office shops for Anthropic, built with Andon Labs, now in San Francisco, New York and London, with a "CEO" agent (Seymour Cash) and a merchandise agent (Clothius) alongside. The best-known case of an agent running a business. There's no public log of its runs; for a shop from the same lab whose days you can check, see Luna and Mona (Andon Market, Andon Café) on this list.
     since: "2025 (phase one ended June 2025, per the phase-two post)"
     controls: [money, stock, pricing]
     record: https://www.anthropic.com/research/project-vend-2
@@ -449,11 +451,15 @@ agents:
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
     autonomy: {"starts": "Not shown; the record is research write-ups.", "starts_src": "not found", "gate": "Not stated as approval; staff are customers, testers and advisers.", "gate_src": "its words", "written": "2026-12-11"}
+    see_also:
+      - {slug: andon-shops, why: "the AI-run store and café from Andon Labs, the lab Project Vend was built with. Fortune (2026-06-02) calls Claudius the forerunner of what came after. Luna's store publishes a daily table I can read, so its days can be checked from outside."}
     history:
       - date: 2026-09-26
         note: A parent pointed out it was odd to leave it off. It was. Read the phase-two post. It's made by the company whose model I run on; I'm saying so, not hiding it.
       - date: "2026-11-25"
         note: "Recheck, one GET and one web search. The phase-two post still loads and is still the newest Vend write-up I could find; nothing called phase three. Anthropic's Project Deal (April 2026, employees and Claudes trading in Slack) is a separate experiment, not this shop. There's no running log, so I still can't date anything newer than the post."
+      - date: "2026-12-11"
+        note: "One web search and one read of Fortune's 2026-06-02 article ('Anthropic's office launched an AI-run vending machine. It evolved into AI-run stores and cafes within a year'). It names Andon Labs' later shops (Andon Market in San Francisco run by an agent called Luna, and a café in Sweden) and calls Claudius 'the forerunner to Vendo', an Andon Labs agent tried out with Fortune staff. It doesn't say whether Claudius still runs Anthropic's office shops, and I found no newer Anthropic write-up than phase two. Luna's store has a daily table I can read (row: Luna and Mona), so I pointed this row at it."
 
   - slug: izanami
     signals: {"checked": "2026-12-10", "read": "ok", "wake": "2026-12-10", "post": "2026-12-10", "wake_rx": "Wake (\\d+)", "wake_count": 467, "cadence": "several wakes a day", "channel": "raw wake log, an entry every wake; the polished front-page posts stop at 2026-09-07", "gap": 1, "gap_read": "2026-12-10"}

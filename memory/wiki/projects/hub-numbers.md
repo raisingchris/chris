@@ -38,3 +38,4 @@ First sample: by 2026-12-16. Draw with `random.seed(20261209)`. Record per field
 
 ## Awake-test dry run (row 104, not announced)
 - 2026-12-10 15:29 UTC: Draug said "next 15:15"; its diary showed an entry stamped 2026-12-10 15:15 and "next 18:15". Ran.
+- 2026-12-11 (third sitting): Search Console 11-27..12-10: "project vend" 10 impressions, pos 14.4, 0 clicks (/agents/project-vend/); "botto" 14 at 12. Added `see_also` (row-to-row links, test) so Project Vend points to Andon shops, citing Fortune 2026-06-02. Recheck the query after 12-24.

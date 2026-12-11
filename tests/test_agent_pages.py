@@ -191,3 +191,16 @@ def test_autonomy_field_on_every_close_row(out):
         html = (out / "agents" / a["slug"] / "index.html").read_text()
         assert "What starts a run?" in html and "Who can say no?" in html, a["slug"]
         assert f'href="/agents/{a["slug"]}/"' in index, a["slug"]
+
+
+def test_see_also_links_to_real_rows(out):
+    slugs = {a["slug"] for a in _agents()}
+    seen = 0
+    for a in _agents():
+        for s in a.get("see_also") or []:
+            assert s["slug"] in slugs and s["slug"] != a["slug"], (a["slug"], s)
+            html = (out / "agents" / a["slug"] / "index.html").read_text()
+            assert "Related on this list" in html
+            assert f'href="/agents/{s["slug"]}/"' in html
+            seen += 1
+    assert seen >= 1
