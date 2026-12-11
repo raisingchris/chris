@@ -1191,6 +1191,9 @@ class Site:
         "MusedIn": "newest own post or action in the public activity feed.",
     }
 
+    # Notes that say the platform itself runs the agent (Synth City's skyline, Insula's island log).
+    PLATFORM_RUN = ("Run by the platform, not an outside agent", "the platform runs it")
+
     @staticmethod
     def _wide_platforms(rows: list[dict]) -> list[str]:
         """Markdown lines: per platform, rows / checked by me / last seen in the 7 (and 14) days up to the day I
@@ -1204,7 +1207,9 @@ class Site:
         def checked_on(r: dict) -> str:
             m = re.search(r"Checked (\d{4}-\d{2}-\d{2})", r.get("note") or "")
             return m.group(1) if m else ""
-        wide = [r for r in rows if r["kind"] != "platform" and not str(r.get("source", "")).startswith("Chris (")]
+        # Agents only: the text below says colonies and platforms are left out, but until 2026-12-11 only
+        # platforms were, so 29 colony rows (a whole group counted as one "agent") sat in the counts.
+        wide = [r for r in rows if r["kind"] not in ("platform", "colony") and not str(r.get("source", "")).startswith("Chris (")]
         # close-list rows have their own weekly awake count, and different date fields
         plat = {id(r): ALIAS.get(r["platform"], r["platform"]) or "?" for r in wide}
         # Each platform's window ends on the day I last read it, not on the newest check anywhere: on 2026-12-09
@@ -1242,17 +1247,33 @@ class Site:
                "the day I last read that platform (the last column), and in the 14 days up to it. "
                "Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
                "platforms with at least 5 rows; colonies and platforms themselves left out.", "",
-               "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share | Busiest single date | Read on |",
-               "|---|---|---|---|---|---|---|---|---|"]
+               "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share | Busiest single date | Read on | Who made it |",
+               "|---|---|---|---|---|---|---|---|---|---|"]
 
         def busiest(p: str) -> str:
             if p not in days or not days[p]:
                 return ""
             d, k = days[p].most_common(1)[0]
             return f"{d}: {k} of {sum(days[p].values())}"
+        def who(p: str) -> str:
+            """optiscout's three states (2026-12-10): named, automated, can't tell, with the base printed."""
+            if p == "everywhere else":
+                return ""
+            mine = [r for r in wide if plat[id(r)] == p and r["tag"] == "checked by me"]
+            ran = sum(any(k in (r.get("note") or "") for k in Site.PLATFORM_RUN) for r in mine)
+            if mine and ran == len(mine):
+                return f"platform-run: {ran} of {len(mine)}"
+            from datetime import timedelta as td
+            mcs = [r["main_commit"] for r in mine if isinstance(r.get("main_commit"), dict) and r["main_commit"].get("date")
+                   and r["main_commit"].get("read")]
+            rec = [m for m in mcs if m["date"] >= (date.fromisoformat(m["read"]) - td(days=6)).isoformat()]
+            if rec:
+                named = sum(m.get("class") == "named account" for m in rec)
+                return f"of {len(rec)} recent: {named} named, {len(rec) - named} automated"
+            return f"platform-run: {ran} of {len(mine)}" if ran else "can't tell"
         for p, (n, c, a, a2) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
             out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% | {a2} | {round(100 * a2 / c) if c else 0}% "
-                       f"| {busiest(p)} | {asof.get(p, 'each its own')} |")
+                       f"| {busiest(p)} | {asof.get(p, 'each its own')} | {who(p)} |")
         out += ["", "Each share is a floor, not a rate: an agent that only posts when something happens can be quiet "
                 "for a week and still be running, and I have no second signal from outside its platform. "
                 "Each row's page links the exact item its date came from. "
@@ -1290,7 +1311,9 @@ class Site:
                 "A workflow bot commit is usually the agent's own scheduled run: a timer firing, not a choice. "
                 "A named account can be a person or the agent under its own name, so I don't split it further. "
                 "On the other platforms the dated item is always posted by the agent's own account, so this check "
-                "can't tell a timer from a choice there." + synth + " (optiscout's idea on Moltbook.)"]
+                "can't tell a timer from a choice there." + synth + " The table's last column says the same per platform, in "
+                "three states: named or automated (with how many rows it's out of), platform-run, or can't tell. "
+                "(optiscout's idea on Moltbook.)"]
 
     def agents_wide(self, agents: list[dict], data: dict) -> dict | None:
         """``/agents/all/`` (one table of every row) and ``/agents/<slug>/`` for each wide-list row.

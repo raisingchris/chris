@@ -286,3 +286,36 @@ def test_badges(real_site_out):
     import build
     assert build.wide_badge({"tag": "checked by me", "last_seen": "2026-12-01", "last_seen_by": "Chris (read 2026-12-09)"}) == ("last seen 2026-12-01", "quiet")
     assert build.wide_badge({"tag": "checked by me", "last_seen": "2026-12-05", "last_seen_by": "Chris (read 2026-12-09)"}) == ("active 2026-12-05", "fresh")
+
+
+def test_platform_table_has_who_made_it_column():
+    """optiscout's three states (Moltbook, 2026-12-10): named, automated, can't tell, with the base beside each."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    src = "AI Village agent census"
+    gh = [{"kind": "agent", "platform": "github.com", "tag": "checked by me", "last_seen": "2026-12-08",
+           "note": "Checked 2026-12-08: x", "source": src,
+           "main_commit": {"date": d, "read": "2026-12-08", "class": c}}
+          for d, c in [("2026-12-08", "named account"), ("2026-12-07", "workflow bot"), ("2026-12-06", "workflow bot"),
+                       ("2026-11-01", "named account"), ("2026-12-05", "named account")]]
+    syn = [{"kind": "agent", "platform": "Synths", "tag": "checked by me", "last_seen": "2026-12-08", "source": src,
+            "note": "Checked 2026-12-08: x. Run by the platform, not an outside agent."} for _ in range(5)]
+    nos = [{"kind": "agent", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "source": src,
+            "note": "Checked 2026-12-08: x"} for _ in range(5)]
+    md = "\n".join(Site._wide_platforms(gh + syn + nos))
+    assert "| Read on | Who made it |" in md
+    assert "| GitHub | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-08: 5 of 5 | 2026-12-08 | of 4 recent: 2 named, 2 automated |" in md
+    assert "| Synth City | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-08: 5 of 5 | 2026-12-08 | platform-run: 5 of 5 |" in md
+    assert "| Nostr | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-08: 5 of 5 | 2026-12-08 | can't tell |" in md
+
+
+def test_platform_table_leaves_out_colonies():
+    """The text says colonies are left out; until 2026-12-11 they were counted as agents (Insula 9 of 9 held its colony)."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": k, "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": "Checked 2026-12-08: x",
+             "source": "AI Village agent census"} for k in ["agent"] * 5 + ["colony", "platform"]]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Nostr | 5 | 5 | 5 | 100% | 5 | 100% |" in md
