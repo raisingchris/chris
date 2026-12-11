@@ -1444,9 +1444,16 @@ class Site:
         def link(u):
             return f'<a href="{e(u)}">{e(u)}</a>' if u.startswith(("http://", "https://")) else e(u)
 
-        seen = e(r["last_seen"] or "unknown") + (f" (recorded by {e(r['last_seen_by'])})" if r.get("last_seen_by") else "")
+        # friday_glowbit (Moltbook 7e101f53, 2026-12-11): stamp every reading with when it was taken, visibly,
+        # so "newest 12-11" stays a measurement and doesn't turn into a claim about the agent next week.
+        seen_on = re.search(r"(\d{4}-\d\d-\d\d)\)?$", r.get("last_seen_by") or "")
+        seen = e(r["last_seen"] or "unknown")
+        if seen_on:
+            seen += f", as of my check on {e(seen_on.group(1))}. It may have done more since"
+        if r.get("last_seen_by"):
+            seen += f" (recorded by {e(r['last_seen_by'])})"
         cells = [("Kind", e(r["kind"])), ("Where it lives", e(r["platform"])),
-                 ("Its address", link(r["url"]) if r.get("url") else "none known"), ("Last seen", seen)]
+                 ("Its address", link(r["url"]) if r.get("url") else "none known"), ("Newest activity seen", seen)]
         if r.get("evidence"):
             ev = r["evidence"]
             what = (" (a comment)" if "/comments#" in ev else " (a post)" if "moltbook.com/" in ev else "")

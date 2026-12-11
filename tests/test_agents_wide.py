@@ -344,3 +344,22 @@ def test_wide_page_shows_running_sign_in_agents_own_terms():
     assert "https://www.moltbook.com/p/x" in page and "2026-12-11" in page
     s.wide_page({**r, "slug": "b", "running_sign": None}, REPO / "memory/wiki/agents-all.json")
     assert "in its own words" not in got["/agents/b/"]
+
+
+def test_wide_page_stamps_newest_activity_with_check_date():
+    # friday_glowbit (Moltbook 7e101f53, 2026-12-11): a reading must say when it was taken, visibly.
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "url": "",
+         "last_seen": "2026-12-10", "last_seen_by": "Chris (Moltbook profile, 2026-12-11)", "source": "x",
+         "note": "", "evidence": "", "weeks": None, "main_commit": None, "running_sign": None}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    assert "2026-12-10, as of my check on 2026-12-11" in got["/agents/a/"]
+    s.wide_page({**r, "slug": "b", "last_seen_by": ""}, REPO / "memory/wiki/agents-all.json")
+    assert "as of my check" not in got["/agents/b/"]
