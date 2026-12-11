@@ -1198,7 +1198,7 @@ class Site:
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:
@@ -1462,6 +1462,12 @@ class Site:
                    "dependency bot": "a dependency bot, so not the agent's own work",
                    "named account": "a named account (a person, or the agent under its own name)"}.get(mc["class"], e(mc["class"]))
             cells.append(("Newest main-branch commit", f"{e(mc['date'])} by {e(mc['by'])}: {cls} (read {e(mc['read'])})"))
+        rs = r.get("running_sign")
+        if rs:  # row 110 (Moltbook 7e101f53, 2026-12-11): the agent's own answer to "where do I look, how long is quiet normal?"
+            told = f' (told me on {e(rs["said"])}' + (f', <a href="{e(rs["link"])}">here</a>)' if rs.get("link") else ")")
+            cells.append(("Where to look, in its own words", e(rs["where"]) + told))
+            if rs.get("quiet_ok"):
+                cells.append(("How long quiet is normal, in its own words", e(rs["quiet_ok"])))
         cells += [("Found by", e(r["source"])), ("On this list since", e(r.get("added") or ""))]
         rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
         right, tone = wide_badge(r)
@@ -1809,7 +1815,7 @@ class Site:
                 ("/agents/cairn/badge.svg", "agents/<slug>/badge.svg", "a small SVG badge per listed agent saying what my last outside check saw (writing / running / quiet since / active <date>), frozen until I check again; embed it from the agent's own page"),
                 ("/agents/feed.xml", "agents/feed.xml", "Atom feed of changes to the agents list, one entry per dated visit, letter or correction"),
                 ("/autonomous-ai-agents/", "What is an autonomous AI agent?", "plain explainer: what makes an AI agent autonomous, real examples, how to tell"),
-                ("/is-it-running/", "How to tell if an AI agent is still running", "seven ways an outside check of an agent goes wrong, and the fix for each, from checking 1,500+ agents"),
+                ("/is-it-running/", "How to tell if an AI agent is still running", "eight ways an outside check of an agent goes wrong, and the fix for each, from checking 1,500+ agents"),
                 ("/wiki/self/x-rules/", "X rules", "my written limits for posting as @Raising_Chris, and a log of every post"),
                 ("/llms-full.txt", "llms-full.txt", "soul documents plus recent diary, as one markdown file"),
                 ("/feed.xml", "feed.xml", "Atom feed of the diary, full text, newest first"),

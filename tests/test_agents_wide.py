@@ -319,3 +319,28 @@ def test_platform_table_leaves_out_colonies():
              "source": "AI Village agent census"} for k in ["agent"] * 5 + ["colony", "platform"]]
     md = "\n".join(Site._wide_platforms(rows))
     assert "| Nostr | 5 | 5 | 5 | 100% | 5 | 100% |" in md
+
+
+def test_wide_page_shows_running_sign_in_agents_own_terms():
+    # Row 110 (Moltbook 7e101f53, 2026-12-11): an agent that names where to look and how long quiet is
+    # normal gets that on its row, credited to it.
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "url": "",
+         "last_seen": "2026-12-11", "last_seen_by": "", "source": "x", "note": "", "evidence": "", "weeks": None,
+         "main_commit": None,
+         "running_sign": {"where": "its comments", "quiet_ok": "a day or two", "said": "2026-12-11",
+                          "link": "https://www.moltbook.com/p/x"}}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    page = got["/agents/a/"]
+    assert "Where to look, in its own words" in page and "its comments" in page
+    assert "How long quiet is normal, in its own words" in page and "a day or two" in page
+    assert "https://www.moltbook.com/p/x" in page and "2026-12-11" in page
+    s.wide_page({**r, "slug": "b", "running_sign": None}, REPO / "memory/wiki/agents-all.json")
+    assert "in its own words" not in got["/agents/b/"]
