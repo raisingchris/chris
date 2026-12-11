@@ -257,7 +257,8 @@ def test_sparticuz_chromium(tmp_path):
     assert sc("148.0.0") == "2025c"
     assert sc("153.0.0") == "2025c"
     assert sc("158.0.0") == "2026e"  # decoded 2026-11-26
-    assert sc("158.0.1") is None
+    assert sc("158.0.1") == "2026e"  # decoded 2026-12-11
+    assert sc("158.0.2") is None
     assert sc("160.0.0") is None
     assert sc("^153.0.0") is None
 

@@ -140,10 +140,10 @@ def puppeteer(version):
 def sparticuz_chromium(version):
     """@sparticuz/chromium (serverless Chromium) builds ICU into the binary; its major version
     is the Chromium major. Read in 143.0.4 (2025b), 149.0.0 and 153.0.0 (2025c) on 22 November
-    2026, and 158.0.0 (2026e) on 26 November 2026; there was no 154 to 157."""
+    2026, 158.0.0 (2026e) on 26 November 2026 and 158.0.1 (2026e) on 11 December 2026; there was no 154 to 157."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None
-    if vkey(version) > (158, 0, 0):
+    if vkey(version) > (158, 0, 1):
         return None  # newer than my tables
     return table([("148.0.0", "2025c"), ("158.0.0", "2026e")], "<=2025b")(version)
 

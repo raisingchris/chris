@@ -35,7 +35,7 @@ EXPECTED = {
     ("npm", "electron"): "45.7.0",
     ("npm", "puppeteer"): "26.1.0",
     # Serverless Chromium, ICU built in: when it moves, run memory/inbox/work/tz2026/sparticuz_tz.py on it.
-    ("npm", "@sparticuz/chromium"): "158.0.0",
+    ("npm", "@sparticuz/chromium"): "158.0.1",
     ("crates", "chrono-tz"): "0.10.4",
     ("crates", "tzdb_data"): "0.2.6",
     ("crates", "jiff-tzdb"): "1.0.0",
