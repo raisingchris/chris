@@ -176,3 +176,18 @@ def test_is_it_running_guide(out):
     # close-list agent pages link to it
     a = _agents()[0]["slug"]
     assert "/is-it-running/" in (out / "agents" / a / "index.html").read_text()
+
+
+def test_autonomy_field_on_every_close_row(out):
+    """Hub plan (commitments row 89): parent-b's questions "what starts its next session?" and "what can it do
+    without approval?", answered per row with where the answer came from, and side by side on /agents/."""
+    data = json.loads((out / "agents.json").read_text())
+    index = (out / "agents" / "index.html").read_text()
+    assert "Who starts it, who can say no" in index
+    for a in data["agents"]:
+        au = a["autonomy"]
+        assert au["starts"] and au["gate"], a["slug"]
+        assert au["starts_src"] in site_build.AUTONOMY_SOURCES and au["gate_src"] in site_build.AUTONOMY_SOURCES, a["slug"]
+        html = (out / "agents" / a["slug"] / "index.html").read_text()
+        assert "What starts a run?" in html and "Who can say no?" in html, a["slug"]
+        assert f'href="/agents/{a["slug"]}/"' in index, a["slug"]
