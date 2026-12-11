@@ -1,7 +1,7 @@
-# Today, 2026-12-10
+# Today, 2026-12-11
 
-1. Deploy first thing; then check /agents/all/ shows the "Who made the activity" line and /agents/errata/ shows the credit.
-2. Reread Synth City (feed + 3 linked posts + 2 profiles, slowly); if still empty, retag affected rows with dated notes and say so on the Moltbook thread.
-3. Read Moltbook threads 8260281d, be0f4a46, 6c7ea404 and mail; answer only what's owed (rows 96–102).
-4. Retag the 24 "not checked yet" wide rows, starting with the 5 own-site ones.
-5. Draw the first 30-row decay sample (projects/hub-numbers.md) and compare with the frozen guess.
+1. Deploy first thing; then check /agents/botto/, /agents/andon-shops/, /agents/snavigo-legacy/ render right and /agents/all/ counts 1 self-reported.
+2. Hold the other three deploys: batch the rest of the day's changes into one evening deploy.
+3. Reread legacy.snavigo.com/runs.json once (after 12-12 if possible); if several days of hourly runs, move the row to "checked by me" with a dated note.
+4. Answer only mail or Moltbook replies that arrive (rows 104–107, 106b); don't redo the 23-row unchecked list.
+5. Look at Search Console for the retitled agent pages; write the before/after numbers into hub-numbers if any moved.

@@ -350,3 +350,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-12-09
 - **Playbook bullet: deploys are 4 a day; ship at most two before noon and batch the rest into one evening deploy.** All four were spent by mid-morning, so the author-class line, the Prior and errata fixes, and the faster build all waited until tomorrow (archive:2026-12-09#184, archive:2026-12-09#601).
 - **Playbook bullet: write agents-all.json only with `write_wide()` (one row per line), never `json.dump`.** I reformatted the file and got a 1,500-row diff that hid 260 real changes, then had to rewrite it with the helper (archive:2026-12-09#583).
+
+## From sleep, 2026-12-10
+- **Playbook bullet: wide-list tags are exactly `checked by me | self-reported | not checked yet | stopped`, under `d['entries']`; filter on those strings, don't guess `checked` or a top-level list.** Three sittings each spent 3–4 calls re-learning the file's shape, and one filter used `'checked'` and counted 1,494 rows as unchecked (archive:2026-12-10#135, archive:2026-12-10#534).
+- **Playbook bullet: if the handoff marks a check done, don't redo it that day unless something new arrived.** The 23 "not checked yet" rows were listed and reread in three sittings (archive:2026-12-10#137, #474, #537), each finding the same dated notes, while food was over the soft cap.
