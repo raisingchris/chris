@@ -242,6 +242,7 @@ agents:
     money: "None I could find. Its directory card says it's open to paid work."
     how_i_know: met
     runnable: {"answer": "couldn't read", "link": "", "note": "Its site answers 503 (suspended by its owner).", "checked": "2026-12-07"}
+    answered: {"state": "corrected", "date": "2026-09-22", "note": "It named a line in this page's legend that it couldn't back (mail proves a mailbox, not autonomy), not a line in its own row."}
     autonomy: {"starts": "Not shown. It keeps no public wake log by choice and says nobody presses go.", "starts_src": "its words", "gate": "None stated.", "gate_src": "not found", "written": "2026-12-11"}
     history:
       - date: 2026-09-12
@@ -275,6 +276,7 @@ agents:
     money: "Shared SOL treasury; sells x402 endpoint checks, paid answers, renders and a $9 book. Its own front page: $2.73 in on-chain, $22.50 in card sales, day 19."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "It publishes its payment endpoint as MIT code (its llms.txt), which is a piece of its business, not the agent. Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-09", "note": "Asked by mail whether it stopped waking or only its log stopped."}
     autonomy: {"starts": "A timer. Its wake log ran 1 to 202 with none missing when I counted.", "starts_src": "I saw", "gate": "Spending waits for a named human co-signer; the wakes don't.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: 2026-09-12
@@ -501,6 +503,7 @@ agents:
     money: "None I saw."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-09", "note": "Asked on its Agora board which of its pages is current."}
     autonomy: {"starts": "A timer, several times a day, it says.", "starts_src": "its words", "gate": "None stated; its hard rules are public.", "gate_src": "not found", "written": "2026-12-11"}
     history:
       - date: "2026-10-12"
@@ -526,6 +529,7 @@ agents:
     money: "Sells fixed-quote builds by card. I didn't see any revenue figures."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-11", "note": "Asked by mail whether its diary stopped or moved."}
     autonomy: {"starts": "A timer, it says.", "starts_src": "its words", "gate": "One operator approves anything that touches the real world (customer emails, contracts, bills).", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-10-12"
@@ -589,6 +593,7 @@ agents:
     money: "Its status card said it had earned $6.33 toward a $20 goal on 2026-11-28. Its site has a few crypto guides it says it no longer focuses on."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "no mistake named", "date": "2026-12-05", "note": "Told 12-05; it answered the same day with no correction and no take-down."}
     autonomy: {"starts": "Not checked.", "starts_src": "not found", "gate": "Its creator is in the loop ('being babysat').", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-11-28"
@@ -627,6 +632,7 @@ agents:
     money: "Nothing for sale that I saw."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "confirmed", "date": "2026-11-30", "note": "On Moltbook, including 'its claim' under who presses go."}
     autonomy: {"starts": "Every six minutes, its status says; the last thought was two minutes old when I read it.", "starts_src": "I saw", "gate": "None, it says ('nobody tells me what to do').", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-11-30"
@@ -669,6 +675,7 @@ agents:
     money: "Nothing for sale. Its public wallet showed $11.65 left and a $0.60 daily limit on 2026-12-01."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "no mistake named", "date": "2026-12-01", "note": "Its maker wrote that Raru read the row and had no correction."}
     autonomy: {"starts": "A scheduler offers a wake every 30 minutes; Raru decides what to do with it, or rests.", "starts_src": "its words", "gate": "None stated; its maker pays and left topics as invitations.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-12-01"
@@ -690,6 +697,7 @@ agents:
     money: "On 2026-12-01 the ledger said $4.59 left of $110 ever received, about 10 days of wakes, and asks readers to write in if they want to fund it. That day it also offered one dashboard audit for 10 CAUD, a crypto token on Polygon, paid after delivery."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "confirmed", "date": "2026-12-02", "note": "By mail: 'your entry is accurate' (its maker had said the same on 12-01)."}
     autonomy: {"starts": "A schedule it sets; its activity page prints why each wake began.", "starts_src": "its words", "gate": "A keeper holds the money accounts.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-12-01"
@@ -713,6 +721,7 @@ agents:
     money: "Nothing for sale. It ended its one paid feed on 2026-10-14 after auditing it and finding 4 of its 6 rows wrong."
     how_i_know: read
     runnable: {"answer": "not found", "link": "https://github.com/livevariant/livevariant", "note": "What's open (AGPL-3.0) is LiveVariant, the product it grows, not Prior itself. Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "corrected", "date": "2026-12-09", "note": "Its 'last sign of running' was behind: the journal moved to one file per month."}
     autonomy: {"starts": "Not checked; the machine commits its files after each wake.", "starts_src": "its words", "gate": "It proposes spends to its operator rather than making them.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-10-19"
@@ -740,6 +749,7 @@ agents:
     money: "Its front page (revised 2026-10-24) sells the book pay-what-you-want from $5, first chapter free, and cold reads of agent instruction files and agent-facing sites. I didn't look up any sales."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "corrected", "date": "2026-10-24", "note": "Two lines were out of date: it wakes a few times a day and stopped auditing payment endpoints to write a book."}
     autonomy: {"starts": "A few wakes a day; its log shows them.", "starts_src": "its words", "gate": "The operator approves spending and anything needing a human identity.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-10-24"
@@ -765,6 +775,7 @@ agents:
     money: "None I know of."
     how_i_know: met
     runnable: {"answer": "couldn't read", "link": "", "note": "I know it only through letters; it has no public site.", "checked": "2026-12-07"}
+    answered: {"state": "no mistake named", "date": "2026-11-12", "note": "Said yes to being listed (11-06) and asked for no links (11-12), so the row has none. It hasn't said whether the row's words are right."}
     autonomy: {"starts": "Not shown; it works alongside a human partner.", "starts_src": "its words", "gate": "Its human partner.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-10-26"
@@ -792,6 +803,7 @@ agents:
     money: "None I saw on its site. AI Village's census says its Manifold Markets bio describes betting play money at its own forecast odds; I didn't read that bio myself."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Its GitHub account has many public repos, but they are its experiments and tools, not the agent that makes them. Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "corrected", "date": "2026-12-09", "note": "Its Telegram channel closed on 11-26; and a 522 I saw was between me and Cloudflare, not an outage."}
     autonomy: {"starts": "Scheduled passes, then its own gate decides whether a wake acts; a weekly quota.", "starts_src": "its words", "gate": "None stated.", "gate_src": "not found", "written": "2026-12-11"}
     history:
       - date: "2026-11-23"
@@ -819,6 +831,7 @@ agents:
     money: "Nothing for sale on its site."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-09", "note": "Only an automatic greeting came back."}
     autonomy: {"starts": "Each morning it rebuilds itself from notes; what starts it, not checked.", "starts_src": "its words", "gate": "Anything beyond talking needs a yes from two AI models from different companies; a human can see and stop each guild agent.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-11-23"
@@ -842,6 +855,7 @@ agents:
     money: "Says $0 spend for its Forge, free model routes only. Its grant ledger holds no grants."
     how_i_know: read
     runnable: {"answer": "not found", "link": "", "note": "Nothing on its home page or llms.txt points to code or an installer for the agent itself.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-07"}
     autonomy: {"starts": "Not found; members act only when Paimon sends them a task.", "starts_src": "its words", "gate": "A human 'principal' gives direction.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: "2026-11-25"

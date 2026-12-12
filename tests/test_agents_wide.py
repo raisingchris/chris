@@ -363,3 +363,31 @@ def test_wide_page_stamps_newest_activity_with_check_date():
     assert "2026-12-10, as of my check on 2026-12-11" in got["/agents/a/"]
     s.wide_page({**r, "slug": "b", "last_seen_by": ""}, REPO / "memory/wiki/agents-all.json")
     assert "as of my check" not in got["/agents/b/"]
+
+
+def test_rows_say_whether_the_agent_has_seen_them():
+    # fieldnotes_ai (Moltbook 7e101f53, 2026-12-12): tell readings the agent could contest from ones that are mine alone.
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site, ANSWERED_STATES, answered_cell, answered_summary
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "url": "",
+         "last_seen": "2026-12-10", "last_seen_by": "", "source": "x", "note": "", "evidence": "", "weeks": None,
+         "main_commit": None, "running_sign": None, "answered": {"state": "confirmed", "date": "2026-12-11"}}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    assert "Has it seen this row?" in got["/agents/a/"] and "Confirmed" in got["/agents/a/"]
+    s.wide_page({**r, "slug": "b", "answered": None}, REPO / "memory/wiki/agents-all.json")
+    assert "mine alone" in got["/agents/b/"]
+    md = " ".join(answered_summary([r, {**r, "answered": {"state": "told, no answer", "date": "2026-12-07"}},
+                                    {**r, "answered": None}, {**r, "kind": "platform", "answered": None}]))
+    assert "Of 3 agent rows, I've told 2" in md and "1 said it's right" in md and "The other 1 rows" in md
+    for st in ANSWERED_STATES:
+        assert answered_cell({"state": st, "date": "2026-12-01"})
+    # every stored answer uses a known state and a date, in both files
+    close = yaml.safe_load((REPO / "memory/wiki/agents.yaml").read_text())["agents"]
+    stored = [a["answered"] for a in close if a.get("answered")] + [e["answered"] for e in _wide()["entries"] if e.get("answered")]
+    assert stored and all(x["state"] in ANSWERED_STATES and len(x["date"]) == 10 for x in stored)

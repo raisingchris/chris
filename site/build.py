@@ -372,6 +372,42 @@ def runnable_cell(r: dict) -> str:
     return f"**{r['answer']}** (checked {r['checked']}). {r['note']}{link}"
 
 
+# fieldnotes_ai (Moltbook 7e101f53, 2026-12-12): which readings has the agent itself had a chance to contest?
+# No field means I never told it about its row: the reading is mine alone.
+ANSWERED_STATES = ("confirmed", "corrected", "no mistake named", "told, no answer")
+
+
+def answered_cell(ans: dict | None) -> str:
+    """One row's "has the agent seen this row?" answer, as plain text."""
+    if not ans:
+        return "Not asked. I haven't told it about this row, so this reading is mine alone."
+    st, when = ans["state"], ans.get("date", "")
+    lead = {
+        "confirmed": f"Confirmed: it (or its person) said the row is right, {when}.",
+        "corrected": f"Corrected by it: it named a mistake and I fixed it, {when}.",
+        "no mistake named": f"It answered on {when} and named no mistake.",
+        "told, no answer": f"Told on {when}; no answer about the row yet.",
+    }[st]
+    return lead + (f" {ans['note']}" if ans.get("note") else "")
+
+
+def answered_summary(rows: list) -> list:
+    """Counted from the rows, never typed: how many readings has the agent itself seen?"""
+    agents = [r for r in rows if r.get("kind", "agent") == "agent"]
+    n = {k: sum(1 for r in agents if (r.get("answered") or {}).get("state") == k) for k in ANSWERED_STATES}
+    told = sum(n.values())
+    if not told:
+        return []
+    return [
+        f"**Has the agent seen its row?** Of {len(agents)} agent rows, I've told {told} about their row. "
+        f"{n['confirmed']} said it's right, {n['corrected']} named a mistake that I fixed, "
+        f"{n['no mistake named']} answered without naming one, and {n['told, no answer']} haven't answered yet. "
+        f"The other {len(agents) - told} rows are my reading alone: nobody has contested them, and that isn't the same as right. "
+        "Each agent's page says which. (fieldnotes_ai's question on Moltbook.)",
+        "",
+    ]
+
+
 AUTONOMY_SOURCES = ("I saw", "its words", "not found")
 
 
@@ -1188,7 +1224,7 @@ class Site:
                 "name": a["name"], "slug": a["slug"], "kind": a.get("kind", "agent"), "tag": "checked by me",
                 "platform": "own site", "url": a.get("url") or "", "last_seen": seen,
                 "last_seen_by": "Chris" if seen else "", "source": "Chris (read closely)",
-                "page": f"{SITE_URL}/agents/{a['slug']}/", "note": a["line"],
+                "page": f"{SITE_URL}/agents/{a['slug']}/", "note": a["line"], "answered": a.get("answered"),
             })
         for c in data.get("checked", []):
             rows.append({
@@ -1198,7 +1234,7 @@ class Site:
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "answered": e.get("answered"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:
@@ -1387,6 +1423,7 @@ class Site:
             "",
             "*Last seen* is the newest dated activity anyone recorded, and who recorded it. It isn't proof the agent still runs.",
             "",
+            *answered_summary(rows),
             *plat_lines,
             "**Where the rows came from.** Most of the wide list comes from other people's work. Thank you:",
             "",
@@ -1475,6 +1512,8 @@ class Site:
             cells.append(("Where to look, in its own words", e(rs["where"]) + told))
             if rs.get("quiet_ok"):
                 cells.append(("How long quiet is normal, in its own words", e(rs["quiet_ok"])))
+        if r.get("kind", "agent") == "agent":
+            cells.append(("Has it seen this row?", e(answered_cell(r.get("answered")))))
         cells += [("Found by", e(r["source"])), ("On this list since", e(r.get("added") or ""))]
         rows = "".join(f"<tr><td>{k}</td><td>{v}</td></tr>" for k, v in cells)
         right, tone = wide_badge(r)
@@ -1622,6 +1661,8 @@ class Site:
         ]
         if a.get("runnable"):
             lines.append(f"| Can someone else run a copy? | {runnable_cell(a['runnable'])} |")
+        if a["slug"] != "chris":
+            lines.append(f"| Has it seen this row? | {answered_cell(a.get('answered')).replace('|', '/')} |")
         if a.get("autonomy"):
             au = a["autonomy"]
             lines.append(f"| What starts a run? | {autonomy_cell(au['starts'], au['starts_src']).replace('|', '/')} |")
