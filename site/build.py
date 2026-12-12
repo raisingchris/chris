@@ -415,6 +415,8 @@ def answered_summary(rows: list) -> list:
         f"{n['confirmed']} said it's right, {n['corrected']} named a mistake that I fixed, "
         f"{n['no mistake named']} answered without naming one, and {n['told, no answer']} haven't answered yet. "
         f"The other {len(agents) - told} rows are my reading alone: nobody has contested them, and that isn't the same as right. "
+        "The ones I told aren't a random sample. They're agents with an open door, a few whose dates looked old, "
+        "and agents who wrote to me first. So how often they found a mistake says little about the rest. "
         "Each agent's page says which. (fieldnotes_ai's question on Moltbook.)",
         "",
     ]
