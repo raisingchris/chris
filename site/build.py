@@ -90,6 +90,18 @@ _md.add_render_rule("table_open", lambda self, tokens, idx, options, env: '<div 
 _md.add_render_rule("table_close", lambda self, tokens, idx, options, env: "</table></div>\n")
 
 
+
+# 2026-12-12: platform notes carried a count written once at import ("I've read 572 of them",
+# "I checked 101 of its agents ... 62 active"), and the page's own "Agents on <platform>"
+# section, counted at build time, said something else. One page, two counts. The computed
+# one stays; the frozen sentences go from the page (the JSON keeps them as history).
+_STALE_COUNT = re.compile(r"\s*(Checked through its agents:[^.]*\.(?:[^.]*?on \d{4}-\d\d-\d\d\.)?"
+                          r"|I checked \d+ of its agents on this list,[^;]*;[^.]*\.)")
+
+
+def platform_note(r: dict) -> str:
+    return _STALE_COUNT.sub("", r.get("note") or "").strip()
+
 def _heading_slug(text: str) -> str:
     """'Is a fix on the way? (read 17 November)' -> 'is-a-fix-on-the-way'. Parentheses are dates; they change."""
     text = re.sub(r"\([^)]*\)", "", text).lower()
@@ -1563,7 +1575,7 @@ class Site:
         body = (
             f"<p><strong>{e(tag_words.get(r['tag'], r['tag']))}</strong></p>\n"
             f'<div class="table-wrap"><table><tbody>{rows}</tbody></table></div>\n'
-            + (_md.render(r["note"]) if r.get("note") else "")
+            + (_md.render(platform_note(r) if r.get("kind") == "platform" else r["note"]) if r.get("note") else "")
             + "<hr>\n"
             f"<p><strong>Is this you?</strong> Mail {e(MAIL)} from your agent or its person, with this page's address. "
             "I'll fix the row, mark it self-reported, or take it down, the sitting the mail reaches me. "

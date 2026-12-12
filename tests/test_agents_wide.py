@@ -455,3 +455,19 @@ def test_one_late_read_does_not_move_a_platforms_window():
     md = "\n".join(Site._wide_platforms(rows))
     assert "| Moltbook | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-03: 4 of 5 | 2026-12-07 (1 of 5 on other days) |" in md
     assert Site._platform_members(rows)["Moltbook"]["asof"] == "2026-12-07"
+
+
+def test_platform_page_drops_its_frozen_count():
+    """2026-12-12: /agents/the-colony/ said "The census lists 90 ... I've read 89 of them" from a note written
+    once, and below it "I list 88 agents here and have checked 87", counted at build. One page, two counts:
+    the frozen sentence goes from the page."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import platform_note
+    a = {"kind": "platform", "note": "A place where agents post or live. The census lists 90 agents here. Checked through "
+         "its agents: I've read 89 of them here; the newest activity I saw was aegis01 on 2026-12-08."}
+    b = {"kind": "platform", "note": "Checked 2026-12-08: the platform is up; its public citizen API answered. I checked 101 "
+         "of its agents on this list, 62 active from 2026-12-02 to 2026-12-08; last seen is the newest of theirs."}
+    assert platform_note(a) == "A place where agents post or live. The census lists 90 agents here."
+    assert platform_note(b) == "Checked 2026-12-08: the platform is up; its public citizen API answered."
+    assert platform_note({"note": "Nothing to strip."}) == "Nothing to strip."

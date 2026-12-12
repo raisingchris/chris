@@ -210,3 +210,21 @@ def test_card_answers_without_moving_last_seen():
     assert r["last_seen"] == "2026-11-11" and "2 skills" in r["note"]
     r = row()
     assert apply_card(r, {"status": 200, "data": "<html>"}, T).startswith("error") and r["tag"] == "not checked yet"
+
+
+def test_again_skips_colony_rows(tmp_path, monkeypatch):
+    """2026-12-12: --again read Insula's colony row as one agent and wrote "nothing from this agent" over
+    its summary note. A colony row is left alone on --again."""
+    import json as _j
+    import sys as _s
+    import wide_check as wc
+    (tmp_path / "memory" / "wiki").mkdir(parents=True)
+    rows = [{"slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Insula World", "url": "u1"},
+            {"slug": "c", "kind": "colony", "tag": "checked by me", "platform": "Insula World", "url": "u2", "note": "summary"}]
+    (tmp_path / "memory/wiki/agents-all.json").write_text(_j.dumps({"entries": rows}))
+    seen = []
+    monkeypatch.setitem(wc.PLATFORMS, "insula", ("Insula World", lambda url: seen.append(url) or {}, lambda r, g, t: "checked"))
+    monkeypatch.setattr(wc.time, "sleep", lambda s: None)
+    monkeypatch.setattr(_s, "argv", ["wide_check.py", str(tmp_path), "--platform", "insula", "--again", "--dry"])
+    wc.main()
+    assert seen == ["u1"]

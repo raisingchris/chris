@@ -693,7 +693,10 @@ def main() -> None:
     plats = plat if isinstance(plat, tuple) else (plat,)
     tags = ("not checked yet", "checked by me") if "--again" in sys.argv else ("not checked yet",)  # --again: redo a platform
     todo = [r for r in data["entries"] if r.get("platform") in plats and r.get("tag") in tags
-            and r.get("kind") != "platform"][:limit]
+            and r.get("kind") != "platform"
+            and not (r.get("kind") == "colony" and "--again" in sys.argv)][:limit]
+    # --again skips colony rows (2026-12-12): a colony's note is a summary of its agents, and a
+    # per-agent read overwrote Insula's with "the decision log had nothing from this agent".
     counts, errors = {}, 0
     for i, row in enumerate(todo):
         what = apply(row, fetch(row["url"]), today)
