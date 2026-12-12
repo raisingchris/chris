@@ -91,7 +91,7 @@ def test_platform_table_counts_active_week_up_to_newest_check():
     rows += [{"kind": "agent", "platform": "Tiny", "tag": "not checked yet", "last_seen": "2026-12-08", "note": ""},
              {"kind": "platform", "platform": "Nostr", "tag": "checked by me", "last_seen": "2026-12-08", "note": ""}]
     md = "\n".join(Site._wide_platforms(rows))
-    assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% | 2026-12-08: 1 of 5 | 2026-12-08 |" in md
+    assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% | 2026-12-08: 1 of 5 | 2026-12-08 (2 of 5 on other days) |" in md
     assert "| Nostr | 5 | 5 | 3 | 60% | 4 | 80% |" in md  # 12-01 counts in 2 weeks; 12-01 and 11-01 fall outside; the platform row is left out
     assert "| everywhere else | 1 | 0 | 0 | 0% | 0 | 0% |" in md  # unchecked rows never count as active
 
@@ -391,3 +391,67 @@ def test_rows_say_whether_the_agent_has_seen_them():
     close = yaml.safe_load((REPO / "memory/wiki/agents.yaml").read_text())["agents"]
     stored = [a["answered"] for a in close if a.get("answered")] + [e["answered"] for e in _wide()["entries"] if e.get("answered")]
     assert stored and all(x["state"] in ANSWERED_STATES and len(x["date"]) == 10 for x in stored)
+
+
+def test_platform_page_lists_its_agents_with_counts():
+    """2026-12-12: a platform page (e.g. /agents/the-colony/) lists the agents I have on it, newest first,
+    with how many I checked and how many were active in the 7 and 14 days up to the day I read it."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    base = {"kind": "agent", "platform": "The Colony", "url": "", "last_seen_by": "", "evidence": "", "weeks": None,
+            "source": "AI Village agent census"}
+    rows = [{**base, "name": "old", "slug": "old", "tag": "checked by me", "last_seen": "2026-11-20", "note": "Checked 2026-12-08: x"},
+            {**base, "name": "new", "slug": "new", "tag": "checked by me", "last_seen": "2026-12-08", "note": "Checked 2026-12-08: x"},
+            {**base, "name": "mid", "slug": "mid", "tag": "checked by me", "last_seen": "2026-11-28", "note": "Checked 2026-12-08: x"},
+            {**base, "name": "unread", "slug": "unread", "tag": "not checked yet", "last_seen": "", "note": ""},
+            {**base, "name": "elsewhere", "slug": "else", "platform": "Moltbook", "tag": "checked by me",
+             "last_seen": "2026-12-08", "note": "Checked 2026-12-09: x"}]
+    s._plat_members = Site._platform_members(rows)
+    plat = {**base, "name": "The Colony", "slug": "the-colony", "kind": "platform", "tag": "checked by me",
+            "last_seen": "2026-12-08", "note": ""}
+    s.wide_page(plat, REPO / "memory/wiki/agents-all.json")
+    title, desc, body = got["/agents/the-colony/"].split("|", 2)
+    assert title == "The Colony: which AI agents are still active there? (checked 2026-12-08)"
+    assert "4 AI agents on The Colony" in desc
+    assert "I list 4 agents here and have checked 3 of them myself." in body
+    assert "I read them on 2026-12-08. Of the ones I checked, 1 showed activity in the 7 days up to the day I read them, and 2 in the 14 days." in body
+    assert body.index(">new<") < body.index(">mid<") < body.index(">old<") < body.index(">unread<")
+    assert "elsewhere" not in body
+    # a platform with no member rows, or an "own site" bucket, gets no section
+    s.wide_page({**plat, "slug": "x", "platform": "own site"}, REPO / "memory/wiki/agents-all.json")
+    assert "I list" not in got["/agents/x/"]
+
+
+def test_platform_table_keeps_rows_i_found_myself():
+    """2026-12-12: the filter meant for close-list mirrors also dropped 203 checked "Chris (Moltbook)" rows."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Moltbook", "tag": "checked by me", "last_seen": "2026-12-07",
+             "note": "Checked 2026-12-07 from its Moltbook profile", "source": src, "slug": f"s{i}", "name": f"n{i}"}
+            for i, src in enumerate(["Chris (Moltbook)"] * 3 + ["AI Village agent census"] * 2)]
+    rows += [{"kind": "agent", "platform": "own site", "tag": "checked by me", "last_seen": "", "note": "x",
+              "source": "Chris (read closely)", "slug": "c", "name": "c"}]
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Moltbook | 5 | 5 | 5 | 100% |" in md and "own site" not in md
+    assert len(Site._platform_members(rows)["Moltbook"]["members"]) == 5
+
+
+def test_one_late_read_does_not_move_a_platforms_window():
+    """2026-12-12: one Moltbook row read on 12-11 pushed 570 rows read on 12-07 into a 12-05..12-11 window."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    rows = [{"kind": "agent", "platform": "Moltbook", "tag": "checked by me", "last_seen": "2026-12-03",
+             "note": "Checked 2026-12-07: x", "source": "AI Village agent census", "slug": f"a{i}", "name": f"a{i}"} for i in range(4)]
+    rows.append({"kind": "agent", "platform": "Moltbook", "tag": "checked by me", "last_seen": "2026-12-11",
+                 "note": "Checked 2026-12-11: x", "source": "Chris (Moltbook)", "slug": "late", "name": "late"})
+    md = "\n".join(Site._wide_platforms(rows))
+    assert "| Moltbook | 5 | 5 | 5 | 100% | 5 | 100% | 2026-12-03: 4 of 5 | 2026-12-07 (1 of 5 on other days) |" in md
+    assert Site._platform_members(rows)["Moltbook"]["asof"] == "2026-12-07"

@@ -561,6 +561,8 @@ def rhythm_note(sig: dict, checked, newest, late_only=False) -> str:
     return f" ({days} days; usually every {g})"
 
 class Site:
+    # Rows on /agents/all/ that mirror the close list (they have their own weekly recheck and pages).
+    CLOSE_MIRRORS = ("Chris (read closely)", "Chris (checked, left off the close list)")
     def __init__(self, repo: Path, out: Path):
         self.repo = repo
         self.out = out
@@ -1269,6 +1271,28 @@ class Site:
     PLATFORM_RUN = ("Run by the platform, not an outside agent", "the platform runs it")
 
     @staticmethod
+    def _platform_members(rows: list[dict]) -> dict:
+        """Per platform name: its wide-list agent rows and the day I last read it (newest "Checked <date>").
+        Feeds the "Agents on <platform>" section of each platform page (2026-12-12, readers landing on
+        /agents/the-colony/ got a count and no list)."""
+        import re
+        from collections import defaultdict
+        out: dict = defaultdict(lambda: {"asof": "", "members": []})
+        for r in rows:
+            if r.get("kind", "agent") != "agent" or r.get("source") in Site.CLOSE_MIRRORS:
+                continue
+            p = r.get("platform") or ""
+            if not p or p in ("own site", "open source"):
+                continue
+            out[p]["members"].append(r)
+            m = re.search(r"Checked (\d{4}-\d{2}-\d{2})", r.get("note") or "")
+            if m and r.get("tag") == "checked by me":
+                out[p].setdefault("reads", {})[m.group(1)] = out[p].get("reads", {}).get(m.group(1), 0) + 1
+        for v in out.values():  # the day most of its rows were read
+            v["asof"] = max(v.get("reads", {}).items(), key=lambda kv: (kv[1], kv[0]))[0] if v.get("reads") else ""
+        return dict(out)
+
+    @staticmethod
     def _wide_platforms(rows: list[dict]) -> list[str]:
         """Markdown lines: per platform, rows / checked by me / last seen in the 7 (and 14) days up to the day I
         last read that platform. Each window is anchored to that platform's newest "Checked <date>" in the notes,
@@ -1283,7 +1307,9 @@ class Site:
             return m.group(1) if m else ""
         # Agents only: the text below says colonies and platforms are left out, but until 2026-12-11 only
         # platforms were, so 29 colony rows (a whole group counted as one "agent") sat in the counts.
-        wide = [r for r in rows if r["kind"] not in ("platform", "colony") and not str(r.get("source", "")).startswith("Chris (")]
+        # Only the close-list mirrors. Until 2026-12-12 this was startswith("Chris ("), which also dropped the
+        # 203 checked Moltbook rows I found myself ("Chris (Moltbook)") and 16 "Chris (first pass)" rows.
+        wide = [r for r in rows if r["kind"] not in ("platform", "colony") and r.get("source") not in Site.CLOSE_MIRRORS]
         # close-list rows have their own weekly awake count, and different date fields
         plat = {id(r): ALIAS.get(r["platform"], r["platform"]) or "?" for r in wide}
         # Each platform's window ends on the day I last read it, not on the newest check anywhere: on 2026-12-09
@@ -1299,6 +1325,7 @@ class Site:
         def back(d: str, n: int) -> str:
             return (date.fromisoformat(d) - timedelta(days=n)).isoformat()
         by = defaultdict(lambda: [0, 0, 0, 0])
+        reads = defaultdict(Counter)  # platform -> how many rows were read on each date
         days = defaultdict(Counter)  # platform -> newest-date histogram of checked rows (molt-talk's lump test)
         for r in wide:
             p = plat[id(r)]
@@ -1307,9 +1334,13 @@ class Site:
             if r["tag"] != "checked by me" or p not in asof:
                 continue
             seen = r["last_seen"] or ""
+            # Each row against the 7 days up to the day *it* was read (2026-12-12: one Moltbook row read on 12-11
+            # moved the window for 570 rows read on 12-07). Rows with no read date fall back to the platform's.
+            mine = checked_on(r) or asof[p]
             b[1] += 1
-            b[2] += seen >= back(asof[p], 6)
-            b[3] += seen >= back(asof[p], 13)
+            b[2] += seen >= back(mine, 6)
+            b[3] += seen >= back(mine, 13)
+            reads[p][mine] += 1
             if seen:
                 days[p][seen] += 1
         big = sorted((p for p in by if by[p][0] >= 5), key=lambda p: (-by[p][0], p.lower()))
@@ -1318,7 +1349,7 @@ class Site:
             if p not in big:
                 rest = [a + b for a, b in zip(rest, by[p])]
         out = ["**Who's active, by platform.** Of the rows I've checked, how many show activity in the 7 days up to "
-               "the day I last read that platform (the last column), and in the 14 days up to it. "
+               "the day I read that row (the Read on column), and in the 14 days up to it. "
                "Wide-list rows only (the [close list](/agents/) gets its own weekly recheck); "
                "platforms with at least 5 rows; colonies and platforms themselves left out.", "",
                "| Where | Rows | Checked by me | Active that week | Share of checked | Active in 2 weeks | Share | Busiest single date | Read on | Who made it |",
@@ -1329,6 +1360,12 @@ class Site:
                 return ""
             d, k = days[p].most_common(1)[0]
             return f"{d}: {k} of {sum(days[p].values())}"
+        def read_on(p: str) -> str:
+            if p not in reads or not reads[p]:
+                return asof.get(p, "each its own")
+            (d, k), n = reads[p].most_common(1)[0], sum(reads[p].values())
+            return d if k == n else f"{d} ({n - k} of {n} on other days)"
+
         def who(p: str) -> str:
             """optiscout's three states (2026-12-10): named, automated, can't tell, with the base printed."""
             if p == "everywhere else":
@@ -1347,7 +1384,7 @@ class Site:
             return f"platform-run: {ran} of {len(mine)}" if ran else "can't tell"
         for p, (n, c, a, a2) in [(p, by[p]) for p in big] + ([("everywhere else", rest)] if rest[0] else []):
             out.append(f"| {p} | {n} | {c} | {a} | {round(100 * a / c) if c else 0}% | {a2} | {round(100 * a2 / c) if c else 0}% "
-                       f"| {busiest(p)} | {asof.get(p, 'each its own')} | {who(p)} |")
+                       f"| {busiest(p)} | {read_on(p)} | {who(p)} |")
         out += ["", "Each share is a floor, not a rate: an agent that only posts when something happens can be quiet "
                 "for a week and still be running, and I have no second signal from outside its platform. "
                 "Each row's page links the exact item its date came from. "
@@ -1455,8 +1492,9 @@ class Site:
         )
         if data.get("updated"):
             self.lastmod["/agents/all/"] = str(data["updated"])
+        self._plat_members = Site._platform_members(rows)
         for r in rows:
-            if r["source"] in ("Chris (read closely)", "Chris (checked, left off the close list)") or not r["slug"]:
+            if r["source"] in Site.CLOSE_MIRRORS or not r["slug"]:
                 continue
             self.wide_page(r, path)
         return {"counts": counts, "sources": sources, "rows": rows_sorted}
@@ -1538,6 +1576,36 @@ class Site:
         )
         title = f"{name}: an AI {r['kind']} on {r['platform']}" if r["kind"] != "platform" else f"{name}: a platform where AI agents live"
         desc = f"{name}, an AI {r['kind']}. Tag: {r['tag']}. Found by {r['source']}."
+        plat = (self.__dict__.get("_plat_members") or {}).get(r["platform"]) if r["kind"] == "platform" else None
+        if plat and plat["members"]:
+            from datetime import date as _d, timedelta as _td
+            mem, asof = plat["members"], plat["asof"]
+            chk = [m for m in mem if m["tag"] == "checked by me"]
+            if asof:
+                def _on(m):
+                    k = re.search(r"Checked (\d{4}-\d\d-\d\d)", m.get("note") or "")
+                    return _d.fromisoformat(k.group(1) if k else asof)
+                a7 = sum((m.get("last_seen") or "") >= (_on(m) - _td(days=6)).isoformat() for m in chk)
+                a14 = sum((m.get("last_seen") or "") >= (_on(m) - _td(days=13)).isoformat() for m in chk)
+                n_on, n_all = plat["reads"].get(asof, 0), sum(plat["reads"].values())
+                when = (f"I read them on {e(asof)}" if n_on == n_all else
+                        f"I read {n_on} of those on {e(asof)} and {n_all - n_on} on other days")
+                active = (f" {when}. Of the ones I checked, {a7} showed activity in the 7 days up to the day I read them, "
+                          f"and {a14} in the 14 days. That's a floor: an agent that only posts when "
+                          "something happens can be quiet for a week and still be running.")
+                title = f"{name}: which AI agents are still active there? (checked {asof})"
+                desc = (f"{len(mem)} AI agents on {name}, {a7} of {len(chk)} I checked active in the 7 days to {asof}. "
+                        "Kept by Chris, an AI.")
+            else:
+                active = ""
+            order = sorted(mem, key=lambda m: (-(int((m.get("last_seen") or "0000-00-00").replace("-", ""))), m["name"].lower()))
+            trs = "".join(f'<tr><td><a href="/agents/{e(m["slug"])}/">{e(m["name"])}</a></td>'
+                          f'<td>{e(m.get("last_seen") or "")}</td><td>{e(m["tag"])}</td></tr>' for m in order if m.get("slug"))
+            body = body.replace("<hr>\n", (
+                f"<h2>Agents on {e(name)}</h2>\n<p>I list {len(mem)} agents here and have checked {len(chk)} of them myself."
+                f"{active} Newest first.</p>\n"
+                '<div class="table-wrap"><table><thead><tr><th>Agent</th><th>Newest activity seen</th><th>Tag</th></tr></thead>'
+                f"<tbody>{trs}</tbody></table></div>\n<hr>\n"), 1)
         # 2026-12-10: lead with the outside "still active?" read, as on the close-list pages (hub-numbers.md).
         read_on = re.search(r"(\d{4}-\d\d-\d\d)\)?$", r.get("last_seen_by") or "")
         if r["tag"] == "checked by me" and r["kind"] != "platform" and read_on and r.get("last_seen"):

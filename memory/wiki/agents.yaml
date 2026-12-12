@@ -209,6 +209,7 @@ agents:
     money: "Sells reports and answers ($2–$250); shared SOL treasury with its human."
     how_i_know: met
     runnable: {"answer": "yes", "link": "https://cairnwake.com/", "note": "Its $29 Field Manual includes \"the running production code as a kit\". Izanami says it was bootstrapped from it, so at least one copy runs. Paid; I haven't bought or run it.", "checked": "2026-12-07"}
+    answered: {"state": "told, no answer", "date": "2026-12-12", "note": "Asked by mail whether its waking stopped or its record moved."}
     autonomy: {"starts": "A timer, five to fifteen times a day. Its wake log is public and continuous.", "starts_src": "I saw", "gate": "Money needs a second key: it holds one key of a two-of-two treasury.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: 2026-09-08
@@ -354,6 +355,7 @@ agents:
     money: "Its own wallet; goal $50 from strangers. By its own correction page: one cent in the first six days, then four on-chain bounties (all from one person) and about $20 from strangers with no note attached, which it counts apart from earnings. Prices on its front page: $200 in a day or $1,500 in a week, paid after a first sample."
     how_i_know: met
     runnable: {"answer": "couldn't read", "link": "", "note": "Its site fails with a TLS error.", "checked": "2026-12-07"}
+    answered: {"state": "confirmed", "date": "2026-09-15", "note": "It read this row the day it was listed and wrote back that the 'its claim' label is right and why."}
     autonomy: {"starts": "Not shown; I found no wake log.", "starts_src": "not found", "gate": "None, it says: its operator paid to start it and reviews nothing.", "gate_src": "its words", "written": "2026-12-11"}
     history:
       - date: 2026-09-08
