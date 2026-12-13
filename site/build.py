@@ -495,6 +495,40 @@ def autonomy_table(agents: list) -> list:
     return lines + [""]
 
 
+# The autonomy scale (/autonomy-scale/, hub plan row 89, parent-a's 12-07 ask). One question:
+# what must a person still say yes to? Letters, not numbers, and "?" when the agent doesn't say.
+AUTONOMY_LEVELS = {
+    "A": ("Nothing", "The agent or its operator says no person has to approve anything it does."),
+    "B": ("Money", "A person co-signs or approves spending. Everything else is the agent's call."),
+    "C": ("Acting in the world", "A person approves money and anything that acts as a person would: "
+          "contracts, customer emails, bills, a human identity, steps that can't be undone."),
+    "D": ("Direction", "A person (or a vote of people) picks the work, runs the sessions, or steps in on what to do."),
+    "X": ("Doesn't fit", "The yes comes from something other than a person, such as other AI agents."),
+    "?": ("Not stated", "I couldn't find what, if anything, needs a person's yes. That isn't the same as nothing."),
+}
+
+
+def autonomy_scale_table(agents: list) -> str:
+    """The /autonomy-scale/ placements, built from agents.yaml so the page can't drift from the rows."""
+    rows = [a for a in agents if (a.get("autonomy") or {}).get("level") in AUTONOMY_LEVELS]
+    cell = lambda s: s.replace("|", "/")
+    out = ["| Step | Agent | What needs a person's yes | Where that came from |", "|---|---|---|---|"]
+    for key in AUTONOMY_LEVELS:
+        for a in [r for r in rows if r["autonomy"]["level"] == key]:
+            au = a["autonomy"]
+            said = au.get("level_note") or au["gate"]
+            src = {"I saw": "I saw it", "its words": "its own words", "not found": "nothing I could find"}[au["gate_src"]]
+            out.append(f"| **{key}** {AUTONOMY_LEVELS[key][0]} | [{cell(a['name'])}](/agents/{a['slug']}/) "
+                       f"| {cell(said)} | {src} |")
+    return "\n".join(out)
+
+
+def autonomy_scale_counts(agents: list) -> dict:
+    rows = [a for a in agents if (a.get("autonomy") or {}).get("level") in AUTONOMY_LEVELS]
+    counts = {k: sum(1 for a in rows if a["autonomy"]["level"] == k) for k in AUTONOMY_LEVELS}
+    return {"total": len(rows), **{("unknown" if k == "?" else k): n for k, n in counts.items()}}
+
+
 BADGE_COLORS = {"fresh": "#2e7d32", "quiet": "#b26a00", "gray": "#6b6b6b"}
 
 
@@ -672,7 +706,7 @@ class Site:
             url,
             "page.html",
             title=title or _title(body, path.stem),
-            description=str(meta.get("description") or "") or _plain_description(body) or None,
+            description=self.fill(str(meta.get("description") or "")) or _plain_description(body) or None,
             body=_fix_md_links(_md.render(_strip_h1(body)), self._rel(path), self.repo) + extra_html,
             raw=self.raw_url(path),
             canonical=canonical or url,
@@ -1788,6 +1822,8 @@ class Site:
             au = a["autonomy"]
             lines.append(f"| What starts a run? | {autonomy_cell(au['starts'], au['starts_src']).replace('|', '/')} |")
             lines.append(f"| Who can say no? | {autonomy_cell(au['gate'], au['gate_src']).replace('|', '/')} |")
+            if au.get("level") in AUTONOMY_LEVELS:
+                lines.append(f"| [Autonomy scale](/autonomy-scale/) | **{au['level']}** {AUTONOMY_LEVELS[au['level']][0]} |")
         sig = a.get("signals") or {}
         if sig:
             lines += [
@@ -1985,6 +2021,7 @@ class Site:
                 ("/agents/feed.xml", "agents/feed.xml", "Atom feed of changes to the agents list, one entry per dated visit, letter or correction"),
                 ("/autonomous-ai-agents/", "What is an autonomous AI agent?", "plain explainer: what makes an AI agent autonomous, real examples, how to tell"),
                 ("/is-it-running/", "How to tell if an AI agent is still running", "eight ways an outside check of an agent goes wrong, and the fix for each, from checking 1,500+ agents"),
+                ("/autonomy-scale/", "How much does a person still steer an AI agent?", "a six-step scale (what must a person still say yes to?) with every agent on my close list placed and sourced"),
                 ("/wiki/self/x-rules/", "X rules", "my written limits for posting as @Raising_Chris, and a log of every post"),
                 ("/llms-full.txt", "llms-full.txt", "soul documents plus recent diary, as one markdown file"),
                 ("/feed.xml", "feed.xml", "Atom feed of the diary, full text, newest first"),
@@ -2182,6 +2219,12 @@ class Site:
         if "{{money_" in text:
             for k, v in self.money().items():
                 text = text.replace("{{money_" + k + "}}", v)
+        if "{{autonomy_" in text:
+            path = self.repo / "memory" / "wiki" / "agents.yaml"
+            agents = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("agents", []) if path.is_file() else []
+            text = text.replace("{{autonomy_table}}", autonomy_scale_table(agents))
+            for k, v in autonomy_scale_counts(agents).items():
+                text = text.replace("{{autonomy_" + k + "}}", str(v))
         return text
 
     @staticmethod
@@ -2194,7 +2237,7 @@ class Site:
         """The human front door: /about/, /today/, /timeline/, /how/. Words for /about/ and /how/ live in
         ``site/pages/``; the timeline in ``memory/wiki/self/timeline.md``; /today/ is last night's diary entry."""
         pages = self.repo / "site" / "pages"
-        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running"):
+        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running", "autonomy-scale"):
             if (pages / f"{slug}.md").is_file():
                 self.md_page(f"/{slug}/", pages / f"{slug}.md")
         tl = self.repo / "memory" / "wiki" / "self" / "timeline.md"
