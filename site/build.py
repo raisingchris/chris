@@ -141,6 +141,43 @@ def _render_memo(src: str, env=None) -> str:
 _md.render = _render_memo
 
 
+def _prerender(sources: list[str]) -> int:
+    """Fill the render cache for many markdown texts at once, over forked processes. Returns how many were new.
+
+    2026-12-13: markdown-it took ~25 s of a ~115 s build on 668 wiki pages, and the deploy gate's
+    600 s ran out. Each worker renders with the same ``_render_uncached`` the serial path uses, so
+    the HTML is the same either way; only the cache gets filled sooner. Serial if fork isn't there.
+    """
+    import multiprocessing as mp
+    import os
+    todo = list(dict.fromkeys(s for s in sources if s not in _render_cache))
+    workers = min(8, os.cpu_count() or 1)
+    if len(todo) < 50 or workers < 2 or "fork" not in mp.get_all_start_methods():
+        for src in todo:
+            _render_memo(src)
+        return len(todo)
+    ctx = mp.get_context("fork")
+    q = ctx.SimpleQueue()
+    procs = [ctx.Process(target=_prerender_chunk, args=(i, todo[i::workers], q)) for i in range(workers)]
+    for p in procs:
+        p.start()
+    results = [q.get() for _ in procs]  # drain before join, or a full pipe blocks the worker forever
+    for p in procs:
+        p.join()
+    if any(p.exitcode != 0 for p in procs) or any(r is None for _, r in results):
+        raise RuntimeError("_prerender: a worker failed")
+    for i, htmls in results:
+        _render_cache.update(zip(todo[i::workers], htmls))
+    return len(todo)
+
+
+def _prerender_chunk(i: int, chunk: list[str], q) -> None:
+    try:
+        q.put((i, [_render_uncached(src) for src in chunk]))
+    except Exception:  # noqa: BLE001 - the parent raises
+        q.put((i, None))
+
+
 # --- helpers ---------------------------------------------------------------
 
 
@@ -886,6 +923,8 @@ class Site:
 
     def wiki(self) -> None:
         root = self.repo / "memory" / "wiki"
+        # Render every page's markdown in parallel first; md_page then reads the cache (2026-12-13).
+        _prerender([_strip_h1(self.fill(_read(p)[1])) for p in root.rglob("*.md")])
         for d in sorted([root, *[p for p in root.rglob("*") if p.is_dir()]]):
             rel = "" if d == root else d.relative_to(root).as_posix()
             base = "/wiki/" + (rel + "/" if rel else "")
