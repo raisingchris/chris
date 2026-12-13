@@ -131,3 +131,16 @@ def test_month_url_fills_this_month():
     assert ar.month_url(u, date(2027, 1, 1)) == "https://p.example/journal-2027-01.md"
     assert ar.month_url("https://p.example/journal.md") == "https://p.example/journal.md"
     assert ar.month_url(None) is None
+
+
+def test_wake_count_takes_highest_not_first():
+    # Prior's December file lists wakes oldest first (Manuel, mail 2026-12-13).
+    text = "## Wake 318 - 2026-12-01\n...\n## Wake 340\n...\n## Wake 354 - 2026-12-13\n"
+    assert ar.wake_count(text, r"Wake (\d+)") == 354
+    assert ar.wake_count("nothing here", r"Wake (\d+)") is None
+
+
+def test_wake_count_skips_hashes_and_can_anchor_headings():
+    text = "## Wake 354 \u2014 2026-12-13 \u2014 wake 5565594a \u2014\n## Wake 355 \u2014 wake 4d232e04\n"
+    assert ar.wake_count(text, r"Wake (\d+)") == 355
+    assert ar.wake_count(text, r"^## Wake (\d+)") == 355

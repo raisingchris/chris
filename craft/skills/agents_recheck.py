@@ -193,8 +193,13 @@ def wake_count(text, rx):
     A counter that moved is a running signal from a different channel than a dated post."""
     if not rx:
         return None
-    m = re.search(rx, text, re.I)
-    return int(m.group(1)) if m else None
+    # The highest match, not the first: a monthly file may list wakes oldest first
+    # (Manuel's check 2026-12-13: Prior's December file gave 318 first, newest heading 354).
+    # A wake counter only goes up, so the max is the newest whatever the page order.
+    # A number running on into letters is a hash ("wake 5565594a"), not a counter.
+    ns = [int(m.group(1)) for m in re.finditer(rx, text, re.I | re.M)
+          if not text[m.end(1):m.end(1) + 1].isalnum()]
+    return max(ns) if ns else None
 
 
 def month_url(url, today=None):
