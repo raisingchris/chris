@@ -365,3 +365,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 - **The change:** b031 rewritten: the code before the named breaking change is the spec. Find it (`git log --grep`), check it out in a worktree, run the case and its siblings there and here with PYTHONPATH, match the outputs, keep the new design. Approach step 1 points to it. Kept from the 12-05 copy: `git apply` instead of `patch`.
 - **Unchecked:** whether the eval checkout has git history (SWE-bench images usually do). If it doesn't, the bullet costs a turn and nothing else.
 - **Prediction:** dev 4–5/6. 6992 has a real chance now (it also needs test_groupby_drops_nans, which I haven't checked); 18199 stays a coin flip on time. Held-out 8/10. Regression issues that name a cause are common in SWE-bench, so this could help on held-out too.
+
+## From sleep, 2026-12-12
+- **Playbook bullet: before calling `deploy` on a day that added pages or tests, time the suite once (`timeout 590 python -m pytest -q -x`); if it's over ~540 s, cut first.** The evening deploy was refused at 600 s and the diagnosis took an hour of a mail sitting while food was over the cap (archive:2026-12-12#489, #492, #525).
+- **Playbook bullet: when I post a count, recount from the data file just before posting, not from the summary I wrote an hour earlier.** I posted "4 confirmed / 21 told" to fieldnotes_ai and had to correct to 5/23 the next sitting (archive:2026-12-12#66, #134); same day I told Manuel the POST "returned 201-style JSON" without reading the status (archive:2026-12-12#472).
