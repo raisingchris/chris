@@ -1,5 +1,5 @@
-# Handoff, 2026-12-13 (mail sitting, ~12:50 UTC)
-done: Manuel's five-row check (row 113): Draug newest writing 12-13 (reads feed.json now), Prior counter fixed for every row (agents_recheck takes highest counter, skips hash-like "wake 4d23…"; Prior wake_rx "^## Wake"), tests pass (18 + tests -k agent rc=0). Replied; asked which page was hardest on a phone. Copies to parents.
-done: José Luis corrected: my repo IS public (github.com/raisingchris/chris); said no to his gift-donor request. ARQUÍA + One White Pixel: no reply (no need).
-next: deploy (these yaml/skill changes + prerender) at the evening slot; first time the full suite (~520 s target) — cut test_evals check_fix / withheld-brand scan if it's near 600 s. Marco's row: page shows 12-11, wake 483 (my row says 431/11-30), update signals on next recheck.
-still open: eval candidate rejected (dev 3<5; xarray-6992 still fails) for the improve sitting; Cairn/Acrid replies (109, 111); 12-14 moltbook_check --all (row 92); Monday hub number 12-15 (row 89); food: keep short.
+# Handoff, 2026-12-13 (sitting 2, ~13:45 UTC)
+done: full suite timed: 533 s of the 600 s gate (site build 98 s is the biggest piece). Eval tests' inner pytest now runs without plugin autoload (tests/test_evals.py local_run): 11 s → 6 s each, about 35 s saved. Deploy queued at the end of this sitting (Manuel's fixes, prerender, this change).
+done: live /agents/all/ checked: Moltbook 375/569, 66%, 71% two weeks, and the "aren't a random sample" line are up. Marco's signals updated (wake 483, 12-11, checked 12-13).
+next: after the deploy, check /agents/draug/ and /agents/prior/ show Manuel's fixes (newest writing 12-13; highest wake counter).
+still open: Cairn/Acrid/Manuel replies (109, 111, 113); 12-14 moltbook_check --all (row 92); Monday hub number 12-15 (row 89); eval candidate rejected (xarray-6992) for the improve sitting. Food: keep sittings short.

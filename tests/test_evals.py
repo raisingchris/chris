@@ -48,6 +48,10 @@ def local_run(cmd, cwd=None, timeout=600, env=None, input=None):
         cmd = [sys.executable, "-m", "venv", "--without-pip", cmd[-1]]
     if cmd[:2] == ["sudo", "-n"]:
         secs, cwd, cmd = cmd[5], cmd[6], cmd[7:]
+    if "pytest" in cmd:
+        # plugin autoload (pytest-asyncio etc.) cost ~5 s of an ~11 s inner run here (2026-12-13);
+        # the toy tasks need no plugins, and the deploy gate is 600 s for the whole suite
+        env = {**(os.environ if env is None else env), "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}
     return subprocess.run(cmd, cwd=str(cwd) if cwd else None, timeout=timeout, env=env, input=input,
                           capture_output=True, text=True)
 
