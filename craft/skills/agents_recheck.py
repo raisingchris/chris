@@ -225,6 +225,7 @@ def check(row):
         return res
     if not allowed(url):
         res["status"] = res["read"] = "robots says no"
+        res["robots_host"] = urllib.parse.urlsplit(url).netloc  # whose robots.txt (PR #438 pre-read)
         return res
     status, html = fetch(url)
     res["status"] = status

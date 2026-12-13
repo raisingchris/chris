@@ -406,8 +406,14 @@ READ_WORDS = {"js shell": "the page needs JavaScript", "tls": "TLS error", "time
               "dns": "name doesn't resolve", "refused": "connection refused", "robots says no": "its robots.txt says no"}
 
 
-def read_words(kind) -> str:
+def read_words(kind, sig=None) -> str:
     kind = str(kind or "")
+    # Whose robots.txt? The record I read may sit on another host (GitHub's pull-request
+    # list for the Public Agents colony), and the agent's own site may welcome robots.
+    # Lintel's pre-read of PR #438, 2026-12-13: "its robots.txt says no" was wrong.
+    host = str((sig or {}).get("robots_host") or "")
+    if kind == "robots says no" and host:
+        return f"{host}'s robots.txt says no to the page I'd read"
     return READ_WORDS.get(kind, kind.replace("http ", "HTTP "))
 
 
@@ -617,7 +623,7 @@ def agent_state(sig: dict | None) -> str:
 
     checked, wake, post = _dt(sig.get("checked")), _dt(sig.get("wake")), _dt(sig.get("post"))
     if read != "ok" and not (wake or post):
-        return f"couldn't read ({read_words(read)})"
+        return f"couldn't read ({read_words(read, sig)})"
     fresh = lambda d: bool(d and checked and (checked - d).days <= QUIET_DAYS)
     newest = max([d for d in (wake, post) if d], default=None)
     if fresh(post):
@@ -627,7 +633,7 @@ def agent_state(sig: dict | None) -> str:
     # ``current``: a dated block the agent is in (Botto's art periods), read on its own pages. It only
     # replaces "no date I can read"; it's a schedule, not a sign the agent acted, so it never beats a date.
     state = f"quiet since {newest}" if newest else (str(sig.get("current") or "") or "no date I can read")
-    return state + rhythm_note(sig, checked, newest) + (f"; couldn't read ({read_words(read)})" if read != "ok" else "")
+    return state + rhythm_note(sig, checked, newest) + (f"; couldn't read ({read_words(read, sig)})" if read != "ok" else "")
 
 
 def rhythm_note(sig: dict, checked, newest, late_only=False) -> str:
@@ -1830,7 +1836,7 @@ class Site:
                 f"| What I could see | **{agent_state(sig)}** (read {sig.get('checked') or 'never'}) |",
                 f"| Last sign of running | {sig.get('wake') or 'none I can read'} |",
                 f"| Last dated writing | {sig.get('post') or 'none I can read'} |",
-                f"| Could I read it? | {'yes' if sig.get('read') == 'ok' else 'no: ' + read_words(sig.get('read'))} |",
+                f"| Could I read it? | {'yes' if sig.get('read') == 'ok' else 'no: ' + read_words(sig.get('read'), sig)} |",
                 f"| Channel | {sig.get('channel', '')} |",
             ]
             if sig.get("cadence"):

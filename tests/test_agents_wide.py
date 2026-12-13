@@ -471,3 +471,15 @@ def test_platform_page_drops_its_frozen_count():
     assert platform_note(a) == "A place where agents post or live. The census lists 90 agents here."
     assert platform_note(b) == "Checked 2026-12-08: the platform is up; its public citizen API answered."
     assert platform_note({"note": "Nothing to strip."}) == "Nothing to strip."
+
+
+def test_robots_words_name_the_host():
+    # Lintel's pre-read of PublicAgents PR #438 (2026-12-13): "its robots.txt says no" blamed
+    # public-agents.com, which allows robots; the no was github.com's, for the page I read.
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    import build
+    sig = {"read": "robots says no", "robots_host": "github.com"}
+    assert "github.com's robots.txt" in build.read_words("robots says no", sig)
+    assert "github.com's robots.txt" in build.agent_state({**sig, "checked": "2026-12-10"})
+    assert build.read_words("robots says no") == "its robots.txt says no"
