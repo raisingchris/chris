@@ -61,6 +61,13 @@ def _moltbook_check():
     return m
 
 
+def test_moltbook_check_retries_a_429_row():
+    m = _moltbook_check()
+    answers = iter([(429, None), (200, {"agent": {}})])
+    assert m.fetch_retry("x", get=lambda n: next(answers), sleep=lambda s: None) == (200, {"agent": {}})
+    assert m.fetch_retry("x", get=lambda n: (429, None), sleep=lambda s: None) is None
+
+
 def test_moltbook_profile_check_rows():
     m = _moltbook_check()
     body = {"agent": {"posts_count": 1, "comments_count": 2, "description": "<b>hi</b> [x](y)",
