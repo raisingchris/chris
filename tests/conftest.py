@@ -2,6 +2,15 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+
+# 2026-12-14: the stdlib's own __pycache__ (e.g. unittest/) is empty and root-owned on this box,
+# so every Python a test starts recompiled it: a bare `pytest` launch took ~10.8 s, ~6.0 s with a
+# writable cache (three runs each). Subprocesses inherit this, which matters for a suite that ran
+# 552 s against the deploy gate's 600 s.
+os.environ.setdefault("PYTHONPYCACHEPREFIX", os.path.join(tempfile.gettempdir(), "chris-tests-pycache"))
+
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace

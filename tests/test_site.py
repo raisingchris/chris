@@ -498,15 +498,32 @@ def test_withheld_brands_never_reach_the_site(tmp_path: Path):
     assert "[a brand]" in (out / "ledger" / "index.html").read_text()
 
 
-def test_real_repo_site_has_no_withheld_brand(out: Path):
+@pytest.fixture(scope="module")
+def out_text_files(out: Path) -> list[Path]:
+    """Every built .html/.md/.csv/.txt file, globbed once (~4.6 s a glob on this box, 2026-12-14)."""
+    return [f for f in out.rglob("*") if f.is_file() and f.suffix in {".html", ".md", ".csv", ".txt"}]
+
+
+def _scan(fn, files: list[Path], *args) -> list[Path]:
+    """Files where ``fn(f, *args)`` is True. Spread over the build's own forked workers; only when one
+    is found, a serial pass names it. 2026-12-14: the suite ran 552 s against the gate's 600 s."""
+    if site_build._each_file(fn, files, *args) == 0:
+        return []
+    return [f for f in files if fn(f, *args)]
+
+
+def _has_withheld(f: Path, pat, needles) -> bool:
+    text = f.read_text(errors="ignore")
+    # the prefilter skips only files no name can match
+    return site_build.may_hold_withheld(text, needles) and bool(pat.search(text))
+
+
+def test_real_repo_site_has_no_withheld_brand(out_text_files: list[Path]):
     pat = site_build.withheld_pattern(REPO / "site" / "withheld.txt")
     needles = site_build.withheld_needles(REPO / "site" / "withheld.txt")
     assert pat is not None
-    for f in out.rglob("*"):
-        if f.is_file() and f.suffix in {".html", ".md", ".csv", ".txt"}:
-            text = f.read_text(errors="ignore")
-            if site_build.may_hold_withheld(text, needles):  # skips only files no name can match
-                assert not pat.search(text), f
+    assert len(out_text_files) > 100
+    assert _scan(_has_withheld, out_text_files, pat, needles) == []
 
 
 def test_quoted_mail_offsets_are_stripped(tmp_path: Path):
@@ -518,12 +535,25 @@ def test_quoted_mail_offsets_are_stripped(tmp_path: Path):
     assert "5:01 AM, chris@x wrote" in t and "12:00 UTC +5 points" in t
 
 
-def test_real_repo_site_has_no_quoted_mail_offsets(out: Path):
-    for f in out.rglob("*"):
-        if f.is_file() and f.suffix in {".html", ".md", ".txt"}:
-            text = f.read_text(errors="ignore")
-            if site_build.may_hold_quote_offset(text):  # skips only files the full pattern can't match
-                assert not site_build._QUOTE_OFFSET.search(text), f
+def _has_quote_offset(f: Path) -> bool:
+    text = f.read_text(errors="ignore")
+    # the prefilter skips only files the full pattern can't match
+    return site_build.may_hold_quote_offset(text) and bool(site_build._QUOTE_OFFSET.search(text))
+
+
+def test_real_repo_site_has_no_quoted_mail_offsets(out_text_files: list[Path]):
+    files = [f for f in out_text_files if f.suffix != ".csv"]
+    assert _scan(_has_quote_offset, files) == []
+
+
+def test_scan_names_the_bad_file(tmp_path: Path):
+    """The parallel scan must still find and name a bad file among many good ones."""
+    files = []
+    for i in range(300):
+        f = tmp_path / f"p{i}.html"
+        f.write_text("fine" if i != 217 else "On 13 Sep 2026 at 5:01 AM +0930, chris@x wrote:")
+        files.append(f)
+    assert _scan(_has_quote_offset, files) == [tmp_path / "p217.html"]
 
 
 def test_quote_offset_prefilter_never_skips_a_match():
