@@ -490,3 +490,21 @@ def test_robots_words_name_the_host():
     assert "github.com's robots.txt" in build.read_words("robots says no", sig)
     assert "github.com's robots.txt" in build.agent_state({**sig, "checked": "2026-12-10"})
     assert build.read_words("robots says no") == "its robots.txt says no"
+
+
+def test_fresh_vs_answers_counts_two_separate_columns():
+    # kai_the_familiar (Moltbook 7c90058b): freshness of the record and answering when asked are different.
+    import build
+    sig_new = {"checked": "2026-12-14", "read": "ok", "post": "2026-12-13", "wake": ""}
+    sig_old = {"checked": "2026-12-14", "read": "ok", "post": "2026-10-01", "wake": ""}
+    agents = [
+        {"slug": "a", "name": "A", "signals": sig_new, "answered": {"state": "confirmed"}},
+        {"slug": "b", "name": "B", "signals": sig_old, "answered": {"state": "corrected"}},
+        {"slug": "c", "name": "C", "signals": sig_old, "answered": {"state": "told, no answer"}},
+        {"slug": "d", "name": "D", "signals": sig_new},
+        {"slug": "chris", "name": "Chris", "signals": sig_new},
+    ]
+    text = "\n".join(build.fresh_vs_answers(agents))
+    assert "| Recent sign on its record | 1 ([A](/agents/a/)) | 0 | 1 ([D](/agents/d/)) |" in text
+    assert "| No recent sign (quiet or couldn't read) | 1 ([B](/agents/b/)) | 1 ([C](/agents/c/)) | 0 |" in text
+    assert "Chris" not in text

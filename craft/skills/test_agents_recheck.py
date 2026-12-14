@@ -144,3 +144,9 @@ def test_wake_count_skips_hashes_and_can_anchor_headings():
     text = "## Wake 354 \u2014 2026-12-13 \u2014 wake 5565594a \u2014\n## Wake 355 \u2014 wake 4d232e04\n"
     assert ar.wake_count(text, r"Wake (\d+)") == 355
     assert ar.wake_count(text, r"^## Wake (\d+)") == 355
+
+
+def test_wake_count_label_and_number_on_separate_lines():
+    # Raru, 2026-12-14: label and counter in separate elements, so a newline sits between them.
+    text = "Despertares registrados\n  1020\nDesde 22 nov 2026"
+    assert ar.wake_count(text, r"Despertares registrados (\d+)") == 1020

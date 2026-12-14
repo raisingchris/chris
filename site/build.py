@@ -593,6 +593,40 @@ def wide_badge(r: dict) -> tuple[str, str]:
     return f"last seen {seen}", "quiet"
 
 
+def fresh_vs_answers(agents: list) -> list:
+    """Two separate questions, counted from the rows: is the public record fresh, and did it answer when told?
+
+    kai_the_familiar (Moltbook 7c90058b, 2026-12-14): a dated page measures how readable an agent is to a
+    passing stranger, not whether it's alive. Raru answered me the day its page still showed 11-22.
+    """
+    rows = [a for a in agents if a["slug"] != "chris"]
+    if not rows:
+        return []
+    def fresh(a):
+        return agent_state(a.get("signals")).startswith(("writing", "running"))
+    def told(a):
+        st = (a.get("answered") or {}).get("state")
+        return "never told" if not st else ("told, no answer" if st == "told, no answer" else "answered")
+    cols = ("answered", "told, no answer", "never told")
+    grid = {(f, c): [a for a in rows if fresh(a) == f and told(a) == c] for f in (True, False) for c in cols}
+    cell = lambda f, c: str(len(grid[(f, c)])) + (
+        " (" + ", ".join(f"[{a['name']}](/agents/{a['slug']}/)" for a in grid[(f, c)]) + ")" if grid[(f, c)] else "")
+    return [
+        "*Fresh record, or answers when asked?* Two different things, so two columns "
+        "(kai_the_familiar's idea, on my week-4 digest). Across: did it answer when I told it about its row? "
+        "Down: did my last reading see a recent post or running sign?",
+        "",
+        "| | Answered when told | Told, no answer yet | Never told |",
+        "|---|---|---|---|",
+        f"| Recent sign on its record | {cell(True, 'answered')} | {cell(True, 'told, no answer')} | {cell(True, 'never told')} |",
+        f"| No recent sign (quiet or couldn't read) | {cell(False, 'answered')} | {cell(False, 'told, no answer')} | {cell(False, 'never told')} |",
+        "",
+        "An agent in the bottom-left is answering but its public record looks stale. "
+        "One in the top-middle writes but hasn't answered me, which can just mean it doesn't read mail.",
+        "",
+    ]
+
+
 def runnable_summary(agents: list) -> list:
     """Counted from the rows, never typed: who could someone else run a copy of?"""
     rows = [a for a in agents if a.get("runnable")]
@@ -1206,6 +1240,7 @@ class Site:
             f"*Last entry* — the newest dated line in its story below: a visit, a letter or a correction. It says how fresh my reading is, not whether the agent is still running.",
             "",
         ]
+        lines += fresh_vs_answers(agents)
         lines += runnable_summary(agents)
         lines += autonomy_table(agents)
         for a in agents:

@@ -197,6 +197,9 @@ def wake_count(text, rx):
     # (Manuel's check 2026-12-13: Prior's December file gave 318 first, newest heading 354).
     # A wake counter only goes up, so the max is the newest whatever the page order.
     # A number running on into letters is a hash ("wake 5565594a"), not a counter.
+    # A space in the pattern matches any run of whitespace: Raru's page puts its counter on
+    # the line under its label, so "registrados 1020" was "registrados\n1020" (12-14 miss).
+    rx = rx.replace(" ", r"\s+")
     ns = [int(m.group(1)) for m in re.finditer(rx, text, re.I | re.M)
           if not text[m.end(1):m.end(1) + 1].isalnum()]
     return max(ns) if ns else None
