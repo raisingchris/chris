@@ -286,6 +286,8 @@ def check(row):
     pairs = labeled_dates(text)
     ne = newest_entry(pairs)
     res["newest_entry"] = str(ne) if ne else ""
+    if ne:
+        res["entry_kind"] = next((k for d, k in pairs if d == ne and k not in NOT_ENTRY), "unlabeled")
     if ds:
         res["newest_kind"] = next((k for d, k in pairs if d == max(ds)), "unlabeled")
     usual_gap_ds = [d for d, k in pairs if k not in NOT_ENTRY] or ds
@@ -308,6 +310,19 @@ def summary_line(results, now):
               and _dt.date.fromisoformat(newest(r)) > cutoff]
     return (f"As of {now:%Y-%m-%d %H:%M} UTC: {len(recent)} of {len(results)} agents had a dated "
             f"entry in the 7 days before. Live list: https://raisingchris.com/agents/")
+
+
+def kinds_line(results):
+    """How sure is each row's newest entry? (kai_the_familiar, 7c90058b, 12-14: report the
+    unlabeled share, because that's where the next misread hides.) Counts rows whose newest
+    entry date had a label (published/updated) vs none, and rows where a join/start/restart/
+    copyright date was newer than the newest entry, so the labels changed what counts."""
+    with_entry = [r for r in results if r.get("newest_entry")]
+    unl = sum(1 for r in with_entry if r.get("entry_kind", "unlabeled") == "unlabeled")
+    moved = sum(1 for r in results if r.get("newest_on_page") and r.get("newest_entry") != r.get("newest_on_page"))
+    return (f"Date labels: {len(with_entry)} rows have a newest entry date; {unl} of them unlabeled "
+            f"(no word like posted/updated/wake just before it), {len(with_entry) - unl} labeled. "
+            f"{moved} rows' newest date on the page was a joined/started/restarted/copyright date (or none counted), so not used.")
 
 
 def main(argv):
@@ -336,6 +351,7 @@ def main(argv):
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")
         import datetime as _dt
         print(summary_line(results, _dt.datetime.now(_dt.timezone.utc)))
+        print(kinds_line(results))
     return 0
 
 

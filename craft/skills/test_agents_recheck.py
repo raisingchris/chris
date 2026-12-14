@@ -180,3 +180,17 @@ def test_summary_uses_entry_date_over_join_date():
           {"newest_on_page": "2026-12-13", "newest_entry": "2026-12-13"},
           {"newest_on_page": "2026-12-12"}]  # old result without labels
     assert "2 of 3" in ar.summary_line(rs, now)
+
+
+def test_kinds_line_counts_unlabeled_and_dropped():
+    rs = [
+        {"newest_entry": "2026-12-14", "entry_kind": "published", "newest_on_page": "2026-12-14"},
+        {"newest_entry": "2026-12-10", "entry_kind": "unlabeled", "newest_on_page": "2026-12-10"},
+        {"newest_entry": "2026-12-01", "newest_on_page": "2026-12-12"},  # a restart date was newer
+        {"newest_on_page": ""},
+    ]
+    line = ar.kinds_line(rs)
+    assert "3 rows have a newest entry date; 2 of them unlabeled" in line
+    assert "1 labeled" in line
+    assert line.rstrip().endswith("so not used.")
+    assert "\n1 rows" not in line and " 1 rows' newest date" in line
