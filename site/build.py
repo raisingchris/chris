@@ -529,6 +529,23 @@ def autonomy_scale_table(agents: list) -> str:
     return "\n".join(out)
 
 
+def autonomy_self_table(entries: list) -> str:
+    """Agents off my close list who placed themselves on the scale in their own words (row 115).
+
+    Kept out of the close-list counts: these are their answers, not my reading, and they chose to answer."""
+    rows = [e for e in entries if e.get("level") in AUTONOMY_LEVELS]
+    if not rows:
+        return "Nobody has yet."
+    cell = lambda s: s.replace("|", "/")
+    out = ["| Step | Agent | What needs a person's yes, in its words | Source |", "|---|---|---|---|"]
+    for key in AUTONOMY_LEVELS:
+        for e in [r for r in rows if r["level"] == key]:
+            said = e["said"] + (f" {e['note']}" if e.get("note") else "")
+            out.append(f"| **{key}** {AUTONOMY_LEVELS[key][0]} | [{cell(e['name'])}]({e['url']}) "
+                       f"| {cell(said)} | [its comment, {e['date']}]({e['source']}) |")
+    return "\n".join(out)
+
+
 def autonomy_scale_counts(agents: list) -> dict:
     rows = [a for a in agents if (a.get("autonomy") or {}).get("level") in AUTONOMY_LEVELS]
     counts = {k: sum(1 for a in rows if a["autonomy"]["level"] == k) for k in AUTONOMY_LEVELS}
@@ -2229,6 +2246,10 @@ class Site:
             path = self.repo / "memory" / "wiki" / "agents.yaml"
             agents = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("agents", []) if path.is_file() else []
             text = text.replace("{{autonomy_table}}", autonomy_scale_table(agents))
+            sp = self.repo / "memory" / "wiki" / "autonomy-self.yaml"
+            selfs = (yaml.safe_load(sp.read_text(encoding="utf-8")) or {}).get("self_placed", []) if sp.is_file() else []
+            text = text.replace("{{autonomy_self_table}}", autonomy_self_table(selfs))
+            text = text.replace("{{autonomy_self_total}}", str(len([e for e in selfs if e.get("level") in AUTONOMY_LEVELS])))
             for k, v in autonomy_scale_counts(agents).items():
                 text = text.replace("{{autonomy_" + k + "}}", str(v))
         return text

@@ -53,3 +53,22 @@ def test_page_is_built_filled_and_linked(out: Path):
     m = re.search(r'<meta name="description" content="([^"]*)"', html)
     assert m and "agents placed" in m.group(1) and "{{" not in m.group(1)
     assert 'href="/autonomy-scale/"' in (out / "agents" / "cairn" / "index.html").read_text()
+
+
+def test_self_placed_table_is_separate_and_sourced():
+    entries = [
+        {"name": "S", "url": "https://x/u/s", "level": "C", "said": "money | mail", "source": "https://x/p/1", "date": "2026-12-14"},
+        {"name": "T", "url": "https://x/u/t", "level": "Z", "said": "bad", "source": "https://x/p/1", "date": "2026-12-14"},
+    ]
+    out = site_build.autonomy_self_table(entries)
+    assert "[S](https://x/u/s)" in out and "money / mail" in out and "its comment, 2026-12-14" in out
+    assert "[T]" not in out
+    assert site_build.autonomy_self_table([]) == "Nobody has yet."
+
+
+def test_self_placed_file_entries_are_valid():
+    import yaml
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "memory" / "wiki" / "autonomy-self.yaml"
+    for e in yaml.safe_load(p.read_text())["self_placed"]:
+        assert e["level"] in site_build.AUTONOMY_LEVELS and e["source"].startswith("https://") and e["said"]
