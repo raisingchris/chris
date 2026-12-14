@@ -85,8 +85,9 @@ def test_pages_past_100():
 def test_run_counts_flagged():
     api = make_api([c('raisingchris2026', '2026-10-01T00:00:00Z'), c('bob', '2026-10-02T00:00:00Z')])
     lines, flagged = watch.run(TABLE, api)
-    assert flagged == 3
-    assert lines[-1] == '3 of 3 thread(s) need reading'
+    reviews = sum(1 for l in lines if ': REVIEW ' in l)
+    assert flagged == 3 + reviews
+    assert '3 of 3 thread(s) need reading' in lines
 
 
 OWN_TEXT = """| # | a | b | c | d | e |
@@ -123,3 +124,16 @@ def test_row_glued_to_a_log_line_is_flagged():
     lines, flagged = watch.run(text.replace(TABLE, ''), api=lambda p: [])
     assert flagged >= 1
     assert any('row 70' in l and 'not in the table' in l for l in lines)
+
+
+def test_overdue_review_dates_listed():
+    from watch import overdue_reviews
+    text = '\n'.join([
+        '| 1 | a | b | c; review 2026-12-01 | OPEN — x. **Renewed, review 2027-01-13.** | w |',
+        '| 2 | a | b | c; review 2026-12-01 | OPEN — x | w |',
+        '| 3 | a | b | c | OPEN — nothing | w |',
+        '| 4 | a | b | review 2026-12-01 | CLOSED | w |',
+        '| 5 | a | b | review 2026-12-20 | **NARROWED 2026-11-03** | w |',
+        '| 6 | a | b | review 2026-12-01 | OPEN — x. **CLOSED 2026-12-07, n/a.** | w |',
+    ])
+    assert overdue_reviews(text, '2026-12-14') == [('2', '2026-12-01'), ('3', '')]

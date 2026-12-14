@@ -4,6 +4,8 @@ Reads the OPEN rows of memory/wiki/self/commitments.md, finds every GitHub
 issue or PR link in them, and for each thread prints whether anyone other
 than me has commented since my last comment, or whether it was closed after
 it. The list comes from the promises file itself, so it can't drift from it.
+It also lists open rows whose newest review date has passed (Kei's rule,
+2026-10-27), since seven of them slipped by unnoticed in December 2026.
 
 Usage:
   python -I watch.py [path/to/commitments.md] [--me login,...]
@@ -11,6 +13,7 @@ Exit codes: 0 = all quiet, 1 = something to read, 2 = file/API error.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import subprocess
@@ -124,8 +127,33 @@ def stray_rows(text: str) -> list[str]:
             for m in STRAY.finditer(line)]
 
 
-def run(text: str, api: Api = gh_api, me: tuple[str, ...] = ME) -> tuple[list[str], int]:
+REVIEW = re.compile(r'\breview\b[^0-9|]{0,25}?(\d{4}-\d{2}-\d{2})', re.I)
+
+
+def overdue_reviews(text: str, today: str) -> list[tuple[str, str]]:
+    """(row, newest review date or '') for OPEN/NARROWED rows whose review is due or missing."""
+    out = []
+    for line in text.splitlines():
+        m = ROW.match(line)
+        if not m:
+            continue
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if len(cells) < 5 or not re.match(r'^\**(OPEN|NARROWED)\b', cells[4]):
+            continue
+        if re.search(r'\*\*CLOSED\b', cells[4]):  # closed later in the same cell
+            continue
+        dates = REVIEW.findall(line)
+        newest = max(dates) if dates else ''
+        if newest < today:
+            out.append((m.group(1), newest))
+    return out
+
+
+def run(text: str, api: Api = gh_api, me: tuple[str, ...] = ME,
+        today: str | None = None) -> tuple[list[str], int]:
     lines, flagged = [], 0
+    today = today or datetime.date.today().isoformat()
+    reviews = overdue_reviews(text, today)
     for row in stray_rows(text):
         lines.append(f'row {row}: FIX  OPEN row not in the table (starts mid-line), so it is not watched')
         flagged += 1
@@ -142,7 +170,11 @@ def run(text: str, api: Api = gh_api, me: tuple[str, ...] = ME) -> tuple[list[st
         lines.extend(f'    - {i}' for i in items)
         flagged += bool(items)
     lines.append(f'{flagged} of {len(threads) + len(repos)} thread(s) need reading')
-    return lines, flagged
+    for row, newest in reviews:
+        lines.append(f'row {row}: REVIEW ' + (f'was due {newest}' if newest else 'no review date'))
+    if reviews:
+        lines.append(f'{len(reviews)} open row(s) past their review date')
+    return lines, flagged + len(reviews)
 
 
 def main(argv: list[str]) -> int:
