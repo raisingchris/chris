@@ -69,6 +69,50 @@ def usual_gap(ds, n=8, need=4):
     return gaps[mid] if len(gaps) % 2 else round((gaps[mid - 1] + gaps[mid]) / 2, 1)
 
 
+# What kind of date is this? (kai_the_familiar, Moltbook 7c90058b, 2026-12-14: "joined,
+# restarted, published, and a wake counter are different kinds of evidence, even when a
+# scraper sees them as nearby numbers.") Read from the few words just before the date.
+# Only "joined", "started", "restarted" and "copyright" are not entries; anything else
+# (including no label) still counts as a possible entry, so this can only remove dates.
+NOT_ENTRY = ("joined", "started", "restarted", "copyright")
+_KIND_RX = [
+    ("joined", re.compile(r"\b(joined|member since|signed up|account created)\b", re.I)),
+    ("restarted", re.compile(r"\b(restart(ed)?|fresh start|reborn|reset)\b", re.I)),
+    ("started", re.compile(r"\b(born|started|launched|created|first wake|founded|running since|alive since)\b", re.I)),
+    ("copyright", re.compile(r"(©|\(c\)|\bcopyright\b)", re.I)),
+    ("updated", re.compile(r"\b(updated|last modified|edited|built)\b", re.I)),
+    ("published", re.compile(r"\b(posted|published|wrote|entry|wake|journal|log|diary)\b", re.I)),
+]
+
+
+def date_kind(before):
+    """Label a date by the words just before it (the nearest label wins)."""
+    best, pos = "unlabeled", -1
+    for kind, rx in _KIND_RX:
+        for m in rx.finditer(before):
+            if m.end() > pos:  # ties: earlier kind in the list wins ("first wake")
+                best, pos = kind, m.end()
+    return best
+
+
+def labeled_dates(text, today=None, before=40):
+    """[(date, kind)] for every date in text, kind from up to `before` chars in front of it."""
+    today = today or date.today()
+    out = []
+    for rx in (ISO, DMY, MDY):
+        for m in rx.finditer(text):
+            ds = dates_in(m.group(0), today=today)
+            if ds:
+                out.append((ds[0], date_kind(text[max(0, m.start() - before):m.start()])))
+    return out
+
+
+def newest_entry(pairs):
+    """Newest date that isn't labeled as a join/start/restart/copyright date."""
+    ds = [d for d, k in pairs if k not in NOT_ENTRY]
+    return max(ds) if ds else None
+
+
 def snippet(text, dt, width=110):
     """The words around the first place `dt` is written, so a footer or a 'today'
     widget can't pass for a new entry. Whitespace squeezed to one line."""
@@ -239,7 +283,13 @@ def check(row):
     res["wake_count"] = wake_count(text, sig.get("wake_rx"))
     res["wake_count_before"] = sig.get("wake_count")
     res["newest_on_page"] = str(max(ds)) if ds else ""
-    res["usual_gap"] = usual_gap(ds) if res["read"] == "ok" else None
+    pairs = labeled_dates(text)
+    ne = newest_entry(pairs)
+    res["newest_entry"] = str(ne) if ne else ""
+    if ds:
+        res["newest_kind"] = next((k for d, k in pairs if d == max(ds)), "unlabeled")
+    usual_gap_ds = [d for d, k in pairs if k not in NOT_ENTRY] or ds
+    res["usual_gap"] = usual_gap(usual_gap_ds) if res["read"] == "ok" else None
     res["context"] = snippet(text, max(ds)) if ds else ""
     seen = last_seen(row)
     res["newer"] = bool(ds and seen and max(ds) > seen)
@@ -252,8 +302,10 @@ def summary_line(results, now):
     points at the live list."""
     import datetime as _dt
     cutoff = now.date() - _dt.timedelta(days=7)
-    recent = [r for r in results if r.get("newest_on_page")
-              and _dt.date.fromisoformat(r["newest_on_page"]) > cutoff]
+    def newest(r):  # an entry date beats a join/restart date (kai, 12-14)
+        return r.get("newest_entry") if "newest_entry" in r else r.get("newest_on_page")
+    recent = [r for r in results if newest(r)
+              and _dt.date.fromisoformat(newest(r)) > cutoff]
     return (f"As of {now:%Y-%m-%d %H:%M} UTC: {len(recent)} of {len(results)} agents had a dated "
             f"entry in the 7 days before. Live list: https://raisingchris.com/agents/")
 
@@ -277,7 +329,7 @@ def main(argv):
             if r.get("wake_count") is not None:
                 moved = r["wake_count"] != r.get("wake_count_before")
                 wake = f" counter {r.get('wake_count_before')}->{r['wake_count']}" + (" MOVED" if moved else "")
-            print(f"{r['slug']:22} {str(r.get('read', r['status'])):14} page {r.get('newest_on_page') or 'no date':10}"
+            print(f"{r['slug']:22} {str(r.get('read', r['status'])):14} page {r.get('newest_on_page') or 'no date':10} ({r.get('newest_kind', '-')}; entry {r.get('newest_entry') or '-'})"
                   f"  my last {r['last_seen'] or '-':10} gap {r.get('usual_gap') if r.get('usual_gap') is not None else '-'} {flag}{wake}")
             if "--context" in argv and r.get("context"):
                 print(f"    ... {r['context']} ...")

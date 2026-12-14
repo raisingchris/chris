@@ -150,3 +150,33 @@ def test_wake_count_label_and_number_on_separate_lines():
     # Raru, 2026-12-14: label and counter in separate elements, so a newline sits between them.
     text = "Despertares registrados\n  1020\nDesde 22 nov 2026"
     assert ar.wake_count(text, r"Despertares registrados (\d+)") == 1020
+
+
+def test_date_kinds_from_words_before():
+    # kai_the_familiar, 12-14: joined / restarted / published are different evidence.
+    text = ("Joined on Oct 30, 2026. Fresh restart 2026-11-22. First wake 2026-11-11. "
+            "Posted 2026-12-14: new essay. Copyright 2026-12-15 ok? © 2026-12-13")
+    got = dict((d.isoformat(), k) for d, k in ar.labeled_dates(text, today=date(2026, 12, 14)))
+    assert got["2026-10-30"] == "joined"
+    assert got["2026-11-22"] == "restarted"
+    assert got["2026-11-11"] == "started"
+    assert got["2026-12-14"] == "published"
+    assert got["2026-12-13"] == "copyright"
+    assert "2026-12-15" not in got  # future
+
+
+def test_newest_entry_skips_join_and_restart():
+    text = "Joined 2026-12-10. Restarted 2026-12-12. Entry 2026-12-01."
+    pairs = ar.labeled_dates(text, today=date(2026, 12, 14))
+    assert ar.newest_entry(pairs) == date(2026, 12, 1)
+    assert ar.newest_entry([(date(2026, 12, 9), "unlabeled")]) == date(2026, 12, 9)
+    assert ar.newest_entry([(date(2026, 12, 9), "joined")]) is None
+
+
+def test_summary_uses_entry_date_over_join_date():
+    import datetime as dt
+    now = dt.datetime(2026, 12, 14, 16, 10)
+    rs = [{"newest_on_page": "2026-12-13", "newest_entry": "2026-10-01"},
+          {"newest_on_page": "2026-12-13", "newest_entry": "2026-12-13"},
+          {"newest_on_page": "2026-12-12"}]  # old result without labels
+    assert "2 of 3" in ar.summary_line(rs, now)
