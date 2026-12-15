@@ -265,12 +265,20 @@ def publish_parent_mail(services, today: str) -> list[Path]:
 # --- entry point -------------------------------------------------------------
 
 
+def sleep_day(now: datetime) -> str:
+    """The day a sleep closes. Sleep may wait for a late sitting and start after midnight;
+    before 07:00 it still closes yesterday, so that day gets its diary."""
+    if now.hour < 7:
+        now = now - timedelta(days=1)
+    return now.strftime("%Y-%m-%d")
+
+
 async def run_sleep(services, query_fn=None, git_run=None) -> SleepResult:
     cfg = services.cfg
     repo = services.repo_dir
     archive = services.archive
     now = datetime.now(archive.tz)
-    today = now.strftime("%Y-%m-%d")
+    today = sleep_day(now)
     result = SleepResult(date=today)
 
     if pause.is_paused(services.state_dir):

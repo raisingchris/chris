@@ -80,6 +80,7 @@ UPWORK_POLL_HOURS = "7-21"
 
 # Continuation sittings (her timezone).
 CONTINUATION_FILE = "continuation.json"
+SLEEP_WAIT_S = 3 * 3600  # sleep waits this long for a running session rather than skip the day
 CONTINUATION_NEAR = timedelta(minutes=45)  # skip if a scheduled sitting/sleep is this close: it will pick the work up
 
 
@@ -123,8 +124,15 @@ def _weekdays_except(days: str) -> str:
     return ",".join(d for d in ("mon", "tue", "wed", "thu", "fri", "sat") if d not in skip)
 
 
-def guarded(services, fn: Callable[..., Awaitable], *args, name: str = "") -> Callable[[], Awaitable[None]]:
-    """Wrap a coroutine function so it is skipped while paused or while another session is still running."""
+def guarded(services, fn: Callable[..., Awaitable], *args, name: str = "",
+            wait_s: float = 0) -> Callable[[], Awaitable[None]]:
+    """Wrap a coroutine function so it is skipped while paused or while another session is still running.
+
+    With ``wait_s`` > 0 the job waits up to that long for the running session to end instead of
+    skipping. Sleep uses this: on 2026-12-13 a continuation ran past 22:00, sleep was skipped for
+    overlap, and that day never got a diary (the skip note was overwritten by the running
+    sitting's own handoff).
+    """
 
     async def run() -> None:
         job = name or getattr(fn, "__name__", "job")
@@ -134,6 +142,21 @@ def guarded(services, fn: Callable[..., Awaitable], *args, name: str = "") -> Ca
         if job != "birth" and not born(services):
             log.info("not born yet; skipping %s", job)
             return
+        if wait_s > 0 and RUN_LOCK.locked():
+            services.archive.append("sitting_waiting", {"kind": "sitting_waiting", "job": job, "max_s": wait_s})
+            try:
+                await asyncio.wait_for(RUN_LOCK.acquire(), wait_s)
+            except asyncio.TimeoutError:
+                pass
+            else:
+                try:
+                    if pause.is_paused(services.cfg.state_dir):
+                        log.info("paused while waiting; skipping %s", job)
+                        return
+                    await fn(*args)
+                finally:
+                    RUN_LOCK.release()
+                return
         if RUN_LOCK.locked():
             log.warning("another session is still running; skipping %s", job)
             services.archive.append("sitting_skipped", {"kind": "sitting_skipped", "reason": "overlap", "job": job})
@@ -270,7 +293,7 @@ def make_scheduler(services, run_sitting, run_sleep) -> AsyncIOScheduler:
     add(count_outcomes, cron(OUTCOMES_AT), "outcomes", "daily outcomes count")
     add(guarded(services, run_sitting, services, "sunday", name="sunday"),
         cron(SUNDAY_SITTING, "sun"), "sunday", "sunday letter")
-    add(guarded(services, run_sleep, services, name="sleep"), cron(cfg.sleep), "sleep", "sleep")
+    add(guarded(services, run_sleep, services, name="sleep", wait_s=SLEEP_WAIT_S), cron(cfg.sleep), "sleep", "sleep")
 
     async def pull() -> None:
         def on_conflict(reason: str) -> None:

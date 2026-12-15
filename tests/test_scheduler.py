@@ -540,3 +540,72 @@ def test_tidy_disk_never_raises(services):
     def boom(*a, **k):
         raise OSError("sudo missing")
     assert tidy_disk(services, run=boom, free=lambda: 1)["tidied"] is False
+
+
+@pytest.fixture
+def fresh_lock(monkeypatch):
+    import asyncio
+
+    from agent import scheduler
+
+    monkeypatch.setattr(scheduler, "RUN_LOCK", asyncio.Lock())
+
+
+async def test_sleep_waits_for_a_running_session_instead_of_skipping(services, calls, fresh_lock):
+    # 2026-12-13: a continuation ran past 22:00, sleep was skipped, and the day got no diary.
+    import asyncio
+
+    from agent import scheduler
+
+    job = guarded(services, calls.run_sleep, services, name="sleep", wait_s=5)
+
+    async def scenario():
+        await scheduler.RUN_LOCK.acquire()
+        task = asyncio.create_task(job())
+        await asyncio.sleep(0.05)
+        assert calls.sleeps == 0  # still waiting, not skipped
+        scheduler.RUN_LOCK.release()
+        await task
+
+    await scenario()
+    assert calls.sleeps == 1
+    assert not scheduler.RUN_LOCK.locked()
+    handoff = Path(services.cfg.repo_dir) / "memory" / "handoff.md"
+    assert not handoff.exists() or "was skipped" not in handoff.read_text()
+
+
+async def test_sleep_gives_up_after_its_wait(services, calls, fresh_lock):
+    from agent import scheduler
+
+    job = guarded(services, calls.run_sleep, services, name="sleep", wait_s=0.05)
+    async with scheduler.RUN_LOCK:
+        await job()
+    assert calls.sleeps == 0
+    assert "sleep was skipped" in (Path(services.cfg.repo_dir) / "memory" / "handoff.md").read_text()
+
+
+async def test_scheduled_sleep_job_waits(sched, calls, fresh_lock):
+    import asyncio
+
+    from agent import scheduler
+
+    async def scenario():
+        await scheduler.RUN_LOCK.acquire()
+        task = asyncio.create_task(sched.get_job("sleep").func())
+        await asyncio.sleep(0.05)
+        scheduler.RUN_LOCK.release()
+        await task
+
+    await scenario()
+    assert calls.sleeps == 1
+
+
+def test_sleep_after_midnight_closes_yesterday():
+    from zoneinfo import ZoneInfo
+
+    from agent.sleep import sleep_day
+
+    ny = ZoneInfo("America/New_York")
+    assert sleep_day(datetime(2026, 12, 13, 22, 0, tzinfo=ny)) == "2026-12-13"
+    assert sleep_day(datetime(2026, 12, 14, 0, 40, tzinfo=ny)) == "2026-12-13"
+    assert sleep_day(datetime(2026, 12, 14, 7, 0, tzinfo=ny)) == "2026-12-14"
