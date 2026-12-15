@@ -801,3 +801,23 @@ def test_tz_2026_jump_links_land(out: Path):
 def test_indexnow_key_file_served_at_root(out: Path):
     key = site_build.INDEXNOW_KEY
     assert (out / f"{key}.txt").read_text(encoding="utf-8").strip() == key
+
+
+def test_diary_marks_stub_and_missing_nights(tmp_path: Path):
+    """A stub night says it's a placeholder; a night with no file shows up as a gap (interviewer's count, 2026-12-15)."""
+    import shutil
+
+    repo = tmp_path / "repo"
+    for d in ("soul", "memory/wiki/self", "memory/diary", "council/members", "council/minutes", "governance", "ledger"):
+        (repo / d).mkdir(parents=True)
+    shutil.copy(REPO / "README.md", repo / "README.md")
+    (repo / "soul" / "letter.md").write_text("# Letter\n\nhello\n")
+    (repo / "memory" / "diary" / "2026-12-07.md").write_text("# Day\n\nWrote.\n")
+    (repo / "memory" / "diary" / "2026-12-08.md").write_text("No diary written tonight.\n")
+    (repo / "memory" / "diary" / "2026-12-10.md").write_text("# Day\n\nWrote again.\n")
+    out = site_build.build(repo, tmp_path / "out")
+    page = html.unescape((out / "diary" / "index.html").read_text())
+    assert "sleep step failed, so it wrote a placeholder" in page
+    assert "2026-12-09" in page and "sleep step never ran" in page
+    assert 'href="/diary/2026-12-09/"' not in page
+    assert "2 nights written. 1 with only a placeholder (sleep failed), 1 with nothing at all" in page

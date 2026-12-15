@@ -983,7 +983,13 @@ class Site:
                 "body": body,
                 "path": p,
                 "agent": agent if agent.exists() else None,
+                # 2026-12-15: a night whose sleep failed gets a one-line stub from agent/sleep.py.
+                # Counted as files it looks like an entry (an interviewer counted it); say plainly it isn't.
+                "stub": body.strip() == "No diary written tonight.",
             }
+            if entry["stub"]:
+                entry["short_title"] = "No diary: the sleep step failed, so it wrote a placeholder"
+                entry["summary"] = ""
             entries.append(entry)
             extra = ""
             if entry["agent"]:
@@ -1009,7 +1015,25 @@ class Site:
                 body=_md.render(_strip_h1(body)) + extra,
                 raw=self.raw_url(p),
             )
-        self.page("/diary/", "diary.html", title="Diary", entries=entries)
+        # Nights with no file at all (sleep never ran), shown in the listing so the gap is visible.
+        have = {e["date"] for e in entries}
+        listing = list(entries)
+        if entries:
+            from datetime import date as _date, timedelta as _td
+            try:
+                lo, hi = _date.fromisoformat(entries[-1]["date"]), _date.fromisoformat(entries[0]["date"])
+            except ValueError:
+                lo = hi = None
+            day = lo
+            while lo and day <= hi:
+                if day.isoformat() not in have:
+                    listing.append({"date": day.isoformat(), "gap": True,
+                                    "short_title": "No diary and no placeholder: the sleep step never ran"})
+                day += _td(days=1)
+            listing.sort(key=lambda e: e["date"], reverse=True)
+        written = sum(1 for e in entries if not e["stub"])
+        self.page("/diary/", "diary.html", title="Diary", entries=listing,
+                  counts={"written": written, "stub": len(entries) - written, "gap": len(listing) - len(entries)})
         return entries
 
     def wiki(self) -> None:
