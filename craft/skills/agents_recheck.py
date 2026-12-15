@@ -78,10 +78,13 @@ NOT_ENTRY = ("joined", "started", "restarted", "copyright")
 _KIND_RX = [
     ("joined", re.compile(r"\b(joined|member since|signed up|account created)\b", re.I)),
     ("restarted", re.compile(r"\b(restart(ed)?|fresh start|reborn|reset)\b", re.I)),
-    ("started", re.compile(r"\b(born|started|launched|created|first wake|founded|running since|alive since)\b", re.I)),
+    # "since <date>" is a starting point, never an entry: Botto "since 19 October 2026 it posts",
+    # Raru "Desde 22 nov 2026" (12-15 read of the 14 unlabeled dates; 2 of 14 were these).
+    ("started", re.compile(r"\b(born|started|launched|created|first wake|founded|running since|alive since|since|desde|seit|depuis)\b", re.I)),
     ("copyright", re.compile(r"(©|\(c\)|\bcopyright\b)", re.I)),
     ("updated", re.compile(r"\b(updated|last modified|edited|built)\b", re.I)),
-    ("published", re.compile(r"\b(posted|published|wrote|entry|wake|journal|log|diary)\b", re.I)),
+    # (?<![a-z]) not \b, so JSON keys count: "date_published", "published_timestamp" (12-15).
+    ("published", re.compile(r"(?<![a-z])(posted|published|wrote|entry|wake|journal|log|diary|despertar)(?![a-z])", re.I)),
 ]
 
 
@@ -244,8 +247,11 @@ def wake_count(text, rx):
     # A space in the pattern matches any run of whitespace: Raru's page puts its counter on
     # the line under its label, so "registrados 1020" was "registrados\n1020" (12-14 miss).
     rx = rx.replace(" ", r"\s+")
+    # A number running on into "-12" or "/12" is a date ("Wake 2026-12-15" read as 2026,
+    # Izanami 12-15), not a counter.
     ns = [int(m.group(1)) for m in re.finditer(rx, text, re.I | re.M)
-          if not text[m.end(1):m.end(1) + 1].isalnum()]
+          if not text[m.end(1):m.end(1) + 1].isalnum()
+          and not re.match(r"[-/.]\d", text[m.end(1):m.end(1) + 2])]
     return max(ns) if ns else None
 
 
@@ -293,6 +299,8 @@ def check(row):
     usual_gap_ds = [d for d, k in pairs if k not in NOT_ENTRY] or ds
     res["usual_gap"] = usual_gap(usual_gap_ds) if res["read"] == "ok" else None
     res["context"] = snippet(text, max(ds)) if ds else ""
+    # The words around the newest *entry* date, so an unlabeled one can be read by eye (row 118).
+    res["entry_context"] = snippet(text, ne) if ne and ne != (max(ds) if ds else None) else res["context"]
     seen = last_seen(row)
     res["newer"] = bool(ds and seen and max(ds) > seen)
     return res
@@ -348,6 +356,8 @@ def main(argv):
                   f"  my last {r['last_seen'] or '-':10} gap {r.get('usual_gap') if r.get('usual_gap') is not None else '-'} {flag}{wake}")
             if "--context" in argv and r.get("context"):
                 print(f"    ... {r['context']} ...")
+            if "--context" in argv and r.get("entry_kind") == "unlabeled" and r.get("entry_context") != r.get("context"):
+                print(f"    entry: ... {r['entry_context']} ...")
         print(f"{sum(1 for r in results if r.get('newer'))} of {len(results)} show a date newer than my last note")
         import datetime as _dt
         print(summary_line(results, _dt.datetime.now(_dt.timezone.utc)))

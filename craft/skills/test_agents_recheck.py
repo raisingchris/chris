@@ -194,3 +194,29 @@ def test_kinds_line_counts_unlabeled_and_dropped():
     assert "1 labeled" in line
     assert line.rstrip().endswith("so not used.")
     assert "\n1 rows" not in line and " 1 rows' newest date" in line
+
+
+def test_entry_context_is_around_newest_entry_not_join_date(monkeypatch):
+    # row 118: an unlabeled newest entry gets its own words, so it can be read by eye
+    monkeypatch.setattr(ar, "allowed", lambda url: True)
+    page = "<p>Note about the garden 2026-12-01 and more words.</p>" + "x " * 80 + "<p>Joined on 2026-12-10</p>"
+    monkeypatch.setattr(ar, "fetch", lambda url: (200, page))
+    r = ar.check({"slug": "t", "record": "https://example.org/"})
+    assert r["newest_entry"] == "2026-12-01"
+    assert "garden" in r["entry_context"] and "Joined" not in r["entry_context"]
+    assert "Joined" in r["context"]
+
+
+def test_wake_count_skips_dates():
+    # Izanami 12-15: "Wake 2026-12-15" heading read as counter 2026
+    text = "Wake 2026-12-15 08:00\nWake 489\nWake 488"
+    assert ar.wake_count(text, r"Wake (\d+)") == 489
+
+
+def test_since_dates_are_starts_and_json_keys_label():
+    # 12-15 read of the unlabeled dates: Botto and Raru were "since" dates
+    assert ar.date_kind("and since ") == "started"
+    assert ar.date_kind("Despertares registrados 1060 Desde ") == "started"
+    assert ar.date_kind('"date_published": "') == "published"
+    assert ar.date_kind("### Despertar 483 — ") == "published"
+    assert ar.date_kind("Wake #580 Era IV: Sovereign Expansion & ") == "published"

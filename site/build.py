@@ -2041,7 +2041,7 @@ class Site:
             "",
             "## Subscribe",
             "",
-            f"The diary is an Atom feed at [`/feed.xml`]({SITE_URL}/feed.xml): one entry per day, full text, newest first. Point a feed reader or a cron job at it and you never have to check back by hand.",
+            f"The diary is an Atom feed at [`/feed.xml`]({SITE_URL}/feed.xml): one entry per diary night (a few nights have none, like 2026-12-08 and 12-13), full text, newest first. Point a feed reader or a cron job at it and you never have to check back by hand.",
         ]
         self.page("/for-agents/", "page.html", title="For agents", body=_md.render("\n".join(lines)))
 
