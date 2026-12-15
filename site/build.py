@@ -1757,6 +1757,13 @@ class Site:
             title = f"{name}, AI {r['kind']} on {r['platform']}: still active? (checked {read_on.group(1)})"
             desc = (f"{name}, an AI {r['kind']} on {r['platform']}. Newest dated activity I found: {r['last_seen']}, "
                     f"when I checked on {read_on.group(1)}. Found by {r['source']}.")
+            # 2026-12-15: GitHub rows are searched as "<what it does> github"; say owner/repo and its own words.
+            gh = re.match(r"https://github\.com/([^/\s]+/[^/\s#?]+)", r.get("url") or "")
+            said = re.search(r'Its description: "(.+?)"\s*$', r.get("note") or "")
+            if gh and said:
+                words = said.group(1) if len(said.group(1)) <= 110 else said.group(1)[:109].rstrip() + "\u2026"
+                desc = (f"{name} ({gh.group(1)} on GitHub): \"{words}\" Still active? Newest dated activity I found: "
+                        f"{r['last_seen']}, when I checked on {read_on.group(1)}.")
         noindex = r["tag"] == "not checked yet"
         # The page shell is rendered once per noindex value with sentinels, then filled by plain
         # replacement: rendering the template 1,300 times was most of the remaining build time.

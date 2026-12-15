@@ -274,6 +274,30 @@ def test_wide_page_title_leads_with_the_check():
     assert "still active?" not in got["/agents/b/"]
 
 
+def test_wide_page_description_says_what_a_github_repo_is():
+    """2026-12-15: GitHub rows get searched as "ai trading bot github"; the snippet names owner/repo and its own words."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "bot", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "github.com",
+         "url": "https://github.com/Owner/bot", "last_seen": "2026-12-12", "last_seen_by": "Chris (GitHub, 2026-12-12)",
+         "source": "x", "evidence": "", "weeks": None,
+         "note": 'Checked 2026-12-12 on GitHub: repo exists, last push 2026-12-12. Its description: "Paper-trading bot on Actions"'}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    _, desc, _ = got["/agents/a/"].split("|", 2)
+    assert desc.startswith("bot (Owner/bot on GitHub): ") and "Paper-trading bot on Actions" in desc
+    assert "Newest dated activity I found: 2026-12-12" in desc
+    s.wide_page({**r, "slug": "b", "note": "x" * 10 + ' Its description: "' + "y" * 300 + '"'},
+                REPO / "memory/wiki/agents-all.json")
+    _, desc, _ = got["/agents/b/"].split("|", 2)
+    assert "y" * 300 not in desc and "\u2026" in desc
+
+
 def test_badges(real_site_out):
     """2026-12-10: every agent page (both lists) has a badge.svg that says what my last check saw."""
     import xml.etree.ElementTree as ET
