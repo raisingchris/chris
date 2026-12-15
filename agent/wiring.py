@@ -182,6 +182,7 @@ class Services:
         running, head = gitops.running_sha(), gitops.head_sha(self.repo_dir)
         if running and head and running != head:
             line += f" · running code {running[:7]}; repo HEAD {head[:7]} (not deployed yet)"
+            line += _deploy_didnt_take(self.state_dir, running)
         from agent import tickets
 
         n = len(tickets.list_tickets(self.repo_dir, "open"))
@@ -202,6 +203,26 @@ class Services:
 
 
 LAST_RUNS = "last_runs.json"
+
+
+def _deploy_didnt_take(state_dir: str | Path, running: str, now: datetime | None = None) -> str:
+    """Loud note when a self-deploy was sent 30+ min ago and the running code still isn't it.
+
+    The changelog says "deployed herself" at dispatch, not on success; CI failed eight in a row
+    (12-07..12-15) and the quiet "(not deployed yet)" above was read past for a week.
+    """
+    runs = read_last_runs(state_dir)
+    sha, when = runs.get("last_deploy_sha", ""), runs.get("last_deploy", "")
+    if not sha or not when or running.startswith(sha):
+        return ""
+    try:
+        sent = datetime.fromisoformat(when)
+        now = now or datetime.now(sent.tzinfo)
+        if (now - sent).total_seconds() < 1800:
+            return ""
+    except (TypeError, ValueError):
+        return ""
+    return f" · SELF-DEPLOY {sha} SENT {when[:16]} NEVER WENT LIVE: read the deploy workflow's failed tests"
 
 
 def note_last_run(state_dir: str | Path, key: str, tz: ZoneInfo | None = None, **extra) -> None:

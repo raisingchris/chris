@@ -1,3 +1,4 @@
+import pytest
 """The wide list (/agents/all/, agents.json "directory", one page per row), added 2026-12-07."""
 import json
 from pathlib import Path
@@ -53,6 +54,8 @@ def test_wide_pages_and_json(real_site_out):
 def _moltbook_check():
     import importlib.util
     p = REPO / "memory/inbox/work/hub/moltbook_check.py"
+    if not p.exists():  # memory/inbox/ is gitignored, so CI's checkout doesn't have it (deploys failed 12-07..12-15)
+        pytest.skip("moltbook_check.py lives in the private inbox; not in this checkout")
     spec = importlib.util.spec_from_file_location("moltbook_check", p)
     import sys
     sys.path.insert(0, str(p.parent))

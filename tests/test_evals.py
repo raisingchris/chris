@@ -615,3 +615,16 @@ def test_reverted_craft_cannot_come_straight_back(svc, monkeypatch, tmp_path):
     n = len(s.calls)
     out = asyncio.run(evals.nightly(svc, clock=NIGHT))
     assert out["candidate"] == "reverted content" and len(s.calls) == n
+
+
+def test_drop_bytecode_clears_the_pycache_prefix_mirror(tmp_path, monkeypatch):
+    """CI ran stale calc.pyc from PYTHONPYCACHEPREFIX, so a same-size fix looked like it did nothing (12-14)."""
+    prefix, repo = tmp_path / "prefix", tmp_path / "repo"
+    repo.mkdir()
+    (repo / "__pycache__").mkdir()
+    mirror = prefix / repo.resolve().relative_to(repo.resolve().anchor)
+    mirror.mkdir(parents=True)
+    (mirror / "calc.cpython-312.pyc").write_bytes(b"stale")
+    monkeypatch.setenv("PYTHONPYCACHEPREFIX", str(prefix))
+    evals._drop_bytecode(repo)
+    assert not mirror.exists() and not (repo / "__pycache__").exists()

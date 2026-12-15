@@ -282,6 +282,10 @@ def _drop_bytecode(repo: Path) -> None:
     """A same-size fix applied within a second can run stale .pyc and look like it did nothing."""
     for d in repo.rglob("__pycache__"):
         shutil.rmtree(d, ignore_errors=True)
+    # With PYTHONPYCACHEPREFIX set (tests/conftest.py sets it), .pyc files live in a mirror tree, not __pycache__.
+    prefix = os.environ.get("PYTHONPYCACHEPREFIX")
+    if prefix:
+        shutil.rmtree(Path(prefix) / repo.resolve().relative_to(repo.resolve().anchor), ignore_errors=True)
 
 
 def run_as_chris(task: Task, cmd: list[str], run: Runner = _run, timeout: int = REPRO_TIMEOUT_S):

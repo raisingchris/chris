@@ -375,3 +375,16 @@ def test_meters_line_shows_undeployed_code(services, monkeypatch):
     assert services.meters_line().endswith("· running code aaaaaaa; repo HEAD bbbbbbb (not deployed yet)")
     monkeypatch.delenv("GIT_SHA")
     assert "running code" not in services.meters_line()
+
+
+def test_deploy_that_never_went_live_is_loud(tmp_path):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from agent import wiring
+    sent = datetime(2026, 12, 15, 13, 0, tzinfo=timezone.utc)
+    (tmp_path / wiring.LAST_RUNS).write_text(json.dumps({"last_deploy": sent.isoformat(), "last_deploy_sha": "9ae658e"}))
+    later = sent + timedelta(hours=2)
+    assert "NEVER WENT LIVE" in wiring._deploy_didnt_take(tmp_path, "f2a8591abc", now=later)
+    assert wiring._deploy_didnt_take(tmp_path, "9ae658eabc", now=later) == ""  # it took
+    assert wiring._deploy_didnt_take(tmp_path, "f2a8591abc", now=sent + timedelta(minutes=5)) == ""  # still shipping
+    assert wiring._deploy_didnt_take(tmp_path / "none", "f2a8591abc") == ""
