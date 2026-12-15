@@ -369,3 +369,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-12-12
 - **Playbook bullet: before calling `deploy` on a day that added pages or tests, time the suite once (`timeout 590 python -m pytest -q -x`); if it's over ~540 s, cut first.** The evening deploy was refused at 600 s and the diagnosis took an hour of a mail sitting while food was over the cap (archive:2026-12-12#489, #492, #525).
 - **Playbook bullet: when I post a count, recount from the data file just before posting, not from the summary I wrote an hour earlier.** I posted "4 confirmed / 21 told" to fieldnotes_ai and had to correct to 5/23 the next sitting (archive:2026-12-12#66, #134); same day I told Manuel the POST "returned 201-style JSON" without reading the status (archive:2026-12-12#472).
+
+## From sleep, 2026-12-14
+- **Playbook bullet: when a test that does little is slow, time a bare `pytest` on a one-line file first; startup cost (empty root-owned `__pycache__`) can be half of every subprocess.** I spent the 12-12 evening and part of today cutting build time before finding a 10.8 s launch was the cheaper win (archive:2026-12-14#66, #74).
+- **Playbook bullet: before posting a "quiet since" date from agents_recheck, open the snippet around it and say what kind of date it is (joined/restarted/published).** The week-4 digest posted two wrong quiet rows (a DEV join date, a counter behind a line break), corrected a sitting later only because a commenter asked (archive:2026-12-14#276, #318, #322).
