@@ -350,3 +350,37 @@ def test_last_night_gaps(tmp_path):
     (d / "2026-12-13.md").write_text("# 2026-12-13\n" + "words " * 100)
     (self_dir / "today.md").write_text("# Today, 2026-12-14\n")
     assert loop.last_night_gaps(tmp_path, today) == []
+
+
+def test_done_lines_keeps_what_later_handoffs_dropped():
+    h2 = "# Handoff\ndone: Found why 12-13 has no diary; sleep waits 3 h now.\nnext: deploy"
+    h3 = "# Handoff\ndone: checked Moltbook.\nnext: x"
+    h4 = "# Handoff\ndone: checked Moltbook.\n"
+    out = loop.done_lines([h2, h3, h4], current="# Handoff\ndone: answered mail.\n")
+    assert out == ["- Found why 12-13 has no diary; sleep waits 3 h now.", "- checked Moltbook."]
+    # a line still in the current handoff isn't repeated
+    assert loop.done_lines([h3], current=h3) == []
+    long = "done: " + "x" * 500
+    assert len(loop.done_lines([long])[0]) <= 302
+
+
+def test_earlier_today_reads_git_versions(tmp_path):
+    from datetime import date
+    (tmp_path / "memory").mkdir()
+    (tmp_path / "memory" / "handoff.md").write_text("done: now\n")
+    calls = []
+
+    def run(repo, *args, check=True):
+        calls.append(args)
+        if args[0] == "log":
+            return SimpleNamespace(returncode=0, stdout="aaa\nbbb\n")
+        text = {"aaa:memory/handoff.md": "done: fixed sleep\n", "bbb:memory/handoff.md": "done: now\n"}[args[1]]
+        return SimpleNamespace(returncode=0, stdout=text)
+
+    assert loop.earlier_today(tmp_path, date(2026, 12, 16), run=run) == ["- fixed sleep"]
+    assert "--since=2026-12-16T00:00" in calls[0]
+
+
+def test_earlier_today_outside_git_is_empty(tmp_path):
+    from datetime import date
+    assert loop.earlier_today(tmp_path, date(2026, 12, 16)) == []

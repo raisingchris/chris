@@ -183,6 +183,43 @@ def last_night_gaps(repo: Path, today: date) -> list[str]:
     return out
 
 
+def done_lines(texts: list[str], current: str = "", limit: int = 12, width: int = 300) -> list[str]:
+    """Pure: the `done:` lines from earlier handoffs today that the current handoff no longer has.
+
+    On 2026-12-15 sitting 2 fixed the sleep bug and said so in its handoff; sitting 3's handoff
+    dropped the line, and by 23:37 I asked my parents a question I'd answered at 13:04. A handoff
+    is rewritten every sitting, so a fact in it lives one sitting. Oldest first, deduplicated.
+    """
+    seen, out = set(), []
+    for t in texts:
+        for row in t.splitlines():
+            row = row.strip()
+            if not row.lower().startswith("done:"):
+                continue
+            body = row[5:].strip()
+            if not body or body in seen or body in current:
+                continue
+            seen.add(body)
+            out.append("- " + (body if len(body) <= width else body[:width - 1] + "…"))
+    return out[-limit:]
+
+
+def earlier_today(repo: Path, today: date, run=None) -> list[str]:
+    """`done:` lines from today's committed handoffs (git), missing from the current one."""
+    run = run or gitops.git
+    r = run(repo, "log", f"--since={today.isoformat()}T00:00", "--reverse", "--format=%H",
+            "--", "memory/handoff.md", check=False)
+    shas = [x for x in (getattr(r, "stdout", "") or "").split() if x]
+    texts = []
+    for sha in shas[-20:]:
+        r2 = run(repo, "show", f"{sha}:memory/handoff.md", check=False)
+        if getattr(r2, "returncode", 1) == 0:
+            texts.append(r2.stdout or "")
+    cur = repo / "memory" / "handoff.md"
+    current = cur.read_text(encoding="utf-8") if cur.exists() else ""
+    return done_lines(texts, current)
+
+
 def compose_user_prompt(services, kind: str) -> str:
     repo = services.repo_dir
     parts = [_read(PROMPTS / PROMPT_FILE[kind]).rstrip(), "---"]
@@ -215,6 +252,13 @@ def compose_user_prompt(services, kind: str) -> str:
         gaps = []
     if gaps:
         parts.append("## Last night (checked when this prompt was built)\n" + "\n".join(gaps))
+    try:
+        earlier = earlier_today(repo, datetime.now(services.archive.tz).date())
+    except Exception as exc:  # noqa: BLE001 — a check must never stop a sitting
+        log.warning("earlier-today check failed: %s", exc)
+        earlier = []
+    if earlier:
+        parts.append("## Done earlier today (from today's older handoffs, dropped since)\n" + "\n".join(earlier))
     handoff = repo / "memory" / "handoff.md"
     if handoff.exists():
         parts.append("## memory/handoff.md\n" + _rread(services, handoff).rstrip())
