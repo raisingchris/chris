@@ -147,6 +147,42 @@ def open_commitments(text: str) -> str:
     return "\n".join(out + note)
 
 
+def last_night_gaps(repo: Path, today: date) -> list[str]:
+    """Pure: what a waking sitting should notice about last night, if anything went missing.
+
+    On 2026-12-14 the first sitting had a handoff that read as complete, today.md still headed
+    2026-12-13 and no 12-13 diary, and noticed none of it; a registry reviewer found the gap a day
+    later. So say it out loud. Empty list when yesterday's diary is real and today.md is current.
+    """
+    from datetime import timedelta
+    from agent.sleep import DIARY_STUB
+    out = []
+    y = (today - timedelta(days=1)).isoformat()
+    diary_dir = repo / "memory" / "diary"
+    if diary_entries(repo):  # not before birth
+        p = diary_dir / f"{y}.md"
+        if not p.exists():
+            out.append(f"- No diary for {y}: sleep may not have run (or hasn't finished yet). "
+                       "Check git for a `sleep: " + y + "` commit before trusting the handoff.")
+        else:
+            try:
+                body = p.read_text(encoding="utf-8")
+            except OSError:
+                body = ""
+            if DIARY_STUB in body and len(body.strip()) < 200:
+                out.append(f"- {y}'s diary is only the placeholder: sleep ran but wrote nothing.")
+    t = diary_dir.parent / "wiki" / "self" / "today.md"
+    if t.exists():
+        try:
+            first = t.read_text(encoding="utf-8").splitlines()[:1]
+        except OSError:
+            first = []
+        m = re.search(r"\d{4}-\d{2}-\d{2}", first[0]) if first else None
+        if m and m.group(0) < today.isoformat():
+            out.append(f"- today.md is still headed {m.group(0)}: no fresh intentions were written for today.")
+    return out
+
+
 def compose_user_prompt(services, kind: str) -> str:
     repo = services.repo_dir
     parts = [_read(PROMPTS / PROMPT_FILE[kind]).rstrip(), "---"]
@@ -172,6 +208,13 @@ def compose_user_prompt(services, kind: str) -> str:
         parts.append(craft_block.rstrip())
     for p in diary_entries(repo)[-3:]:
         parts.append(f"## memory/diary/{p.name}\n" + _rread(services, p).rstrip())
+    try:
+        gaps = last_night_gaps(repo, datetime.now(services.archive.tz).date())
+    except Exception as exc:  # noqa: BLE001 — a check must never stop a sitting
+        log.warning("last-night check failed: %s", exc)
+        gaps = []
+    if gaps:
+        parts.append("## Last night (checked when this prompt was built)\n" + "\n".join(gaps))
     handoff = repo / "memory" / "handoff.md"
     if handoff.exists():
         parts.append("## memory/handoff.md\n" + _rread(services, handoff).rstrip())

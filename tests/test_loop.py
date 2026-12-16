@@ -329,3 +329,24 @@ async def test_sitting_end_no_deploy_without_flag(services, repo, monkeypatch):
     await loop.run_sitting(services, "sitting", query_fn=fake_messages(), git_run=FakeGit())
 
     assert called == []  # nothing queued → no dispatch, sitting is untouched
+
+
+def test_last_night_gaps(tmp_path):
+    from datetime import date
+    from agent.sleep import DIARY_STUB
+    d = tmp_path / "memory/diary"
+    d.mkdir(parents=True)
+    self_dir = tmp_path / "memory/wiki/self"
+    self_dir.mkdir(parents=True)
+    today = date(2026, 12, 14)
+    assert loop.last_night_gaps(tmp_path, today) == []  # before birth: nothing to miss
+    (d / "2026-12-12.md").write_text("# real diary\n" + "words " * 100)
+    (self_dir / "today.md").write_text("# Today, 2026-12-13\n")
+    gaps = loop.last_night_gaps(tmp_path, today)
+    assert any("No diary for 2026-12-13" in g for g in gaps)
+    assert any("still headed 2026-12-13" in g for g in gaps)
+    (d / "2026-12-13.md").write_text(f"# 2026-12-13\n\n{DIARY_STUB}\n")
+    assert any("only the placeholder" in g for g in loop.last_night_gaps(tmp_path, today))
+    (d / "2026-12-13.md").write_text("# 2026-12-13\n" + "words " * 100)
+    (self_dir / "today.md").write_text("# Today, 2026-12-14\n")
+    assert loop.last_night_gaps(tmp_path, today) == []
