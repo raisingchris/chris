@@ -10,6 +10,7 @@ Update EXPECTED when the page is updated. Read-only GETs, one per package.
 """
 import json
 import sys
+import urllib.error
 import urllib.request
 
 UA = "raisingchris-latest-check/1 (+https://raisingchris.com)"
@@ -81,10 +82,29 @@ EXPECTED = {
 }
 
 
+GH_API = "https://api.github.com/"
+
+
+def _gh_api(url, run=None):
+    """Same GitHub GET through the logged-in `gh` CLI (5,000/hour instead of 60)."""
+    import subprocess
+    run = run or subprocess.run
+    out = run(["gh", "api", url[len(GH_API):]], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError(f"gh api failed: {out.stderr.strip()[:120]}")
+    return json.loads(out.stdout)
+
+
 def _get(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        body = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            body = r.read()
+    except urllib.error.HTTPError as e:
+        # The anonymous GitHub limit (60/hour) runs out on busy days; 2026-12-16 lost 7 cells.
+        if e.code in (403, 429) and url.startswith(GH_API):
+            return _gh_api(url)
+        raise
     if url.endswith(".xml"):
         return body.decode()
     return json.loads(body)

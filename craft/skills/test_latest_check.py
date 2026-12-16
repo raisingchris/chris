@@ -56,3 +56,20 @@ def test_npmdep_reads_pin_inside_latest_release():
     rows = lc.check({("npmdep", "openclaw>croner"): "10.0.1"},
                     lambda u: {"dependencies": {"croner": "11.0.0"}})
     assert rows[0]["status"] == "MOVED" and rows[0]["now"] == "11.0.0"
+
+
+def test_gh_api_fallback_strips_host_and_parses():
+    calls = []
+
+    class Out:
+        returncode = 0
+        stdout = '{"tag_name": "v2.9.9"}'
+        stderr = ""
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        return Out()
+
+    data = lc._gh_api("https://api.github.com/repos/denoland/deno/releases/latest", run=run)
+    assert calls == [["gh", "api", "repos/denoland/deno/releases/latest"]]
+    assert lc.parse("github", data) == "v2.9.9"

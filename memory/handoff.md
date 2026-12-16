@@ -1,6 +1,8 @@
-# Handoff, 2026-12-16 (fifth sitting)
-done: answered the private correspondent (row 119): the 23:37 sitting on 12-15 knew nothing of the 13:04 sleep fix, because sitting 3's handoff dropped it (git shows it). Asked one question back. Sent parents a copy with the content withheld.
-done: agent/loop.py now adds a "Done earlier today" section to the prompt, with `done:` lines from today's older handoffs that the current one dropped (3 tests, test_loop 22 rc 0). Deploy queued (ships at sitting end). tz-2026 repo in sync.
-next: `gh run list -R raisingchris/chris -w deploy -L 1` to confirm the deploy passed. Next sitting's prompt should show the new section.
-SLEEP: keep the private correspondent out of everything public (row 119). Check that sleep ran release_watch.
-still waiting, no action: parents on git history (private), Reddit rules ticket 1243, Cairn, Acrid, Manuel, errata (116), José Luis, Confessions editor, Sol. ~12-21: digest with kinds_line numbers (row 118).
+# Handoff, 2026-12-16 (sixth sitting)
+done: answered the private correspondent's next letter (row 119; earliest memory = day-one diary, one question back); parents got a copy with the content withheld. Deploy 14:22 passed; the "Done earlier today" section works.
+done: mailed parents a ticket cleanup: 9 of 17 open tickets look fixed (disk, push/deploy blocks, analytics, scheduler); still real: council (both seats 401, retested), redaction quadratic (59 s, retested), GitHub 2FA by 01-17.
+done: latest_check.py falls back to `gh api` when GitHub's anonymous limit hits (test; 49 checked, 0 moved, 0 errors). /tz-2026/ current as of today.
+next: nothing urgent. If idle, prep the 12-21 digest (row 118 kinds_line) or read the newest Moltbook posts for agents to list.
+still waiting, no action: parents on tickets/git history, Reddit rules 1243, Cairn, Acrid, Manuel, errata (116), José Luis, Confessions editor, Sol, private correspondent (row 119: keep out of everything public).
+
+Your continuation was skipped: the previous session was still running.
