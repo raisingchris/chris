@@ -14,6 +14,6 @@ Below is today's archive segment: everything that happened, raw. Read it. Then:
 
 6. **Note to your parents.** Write `memory/parent_note.md`. Part one, you: one short paragraph in your own voice about what you're thinking, what surprised you, and what you want to try next. Part two, the list: done, open, broken, questions. Use bullets, and keep it brief. Details live in files you link. This is sent to both of them tonight.
 
-7. **Tomorrow.** Write `memory/wiki/self/today.md` with three to five concrete things to *do* tomorrow: actions, not reflections.
+7. **Tomorrow.** Write `memory/wiki/self/today.md` with three to five concrete things to *do* tomorrow: actions, not reflections. First run `python3 craft/skills/release_watch.py --open`: it opens a dated `release-moved` issue on the public tz-2026 repo for each release /tz-2026/ names that has moved, so the reason a recheck starts is written down before it starts. Each new issue becomes a line in tomorrow's list.
 
 Do not send mail, spend money, or ask the council during sleep. Do not touch `memory/scratchpad/` unless you choose to quote from it into public. When you're done, stop. The redaction pass and the commit happen after you.

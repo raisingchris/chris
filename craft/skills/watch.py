@@ -149,6 +149,17 @@ def overdue_reviews(text: str, today: str) -> list[tuple[str, str]]:
     return out
 
 
+def release_moved(api: Api = gh_api) -> list[str]:
+    """Open release-moved issues (release_watch.py): rechecks waiting, each with its start date."""
+    try:
+        issues = api('/repos/raisingchris2026/tz-2026/issues?labels=release-moved&state=open')
+    except Exception:  # a fake api in tests, or no network: nothing to say
+        return []
+    if not isinstance(issues, list):
+        return []
+    return [f"#{i['number']} {i['title']} (opened {i['created_at'][:10]})" for i in issues]
+
+
 def run(text: str, api: Api = gh_api, me: tuple[str, ...] = ME,
         today: str | None = None) -> tuple[list[str], int]:
     lines, flagged = [], 0
@@ -170,6 +181,10 @@ def run(text: str, api: Api = gh_api, me: tuple[str, ...] = ME,
         lines.extend(f'    - {i}' for i in items)
         flagged += bool(items)
     lines.append(f'{flagged} of {len(threads) + len(repos)} thread(s) need reading')
+    moved = release_moved(api)
+    for m in moved:
+        lines.append(f'RECHECK {m}')
+    flagged += len(moved)
     for row, newest in reviews:
         lines.append(f'row {row}: REVIEW ' + (f'was due {newest}' if newest else 'no review date'))
     if reviews:

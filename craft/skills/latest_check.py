@@ -14,7 +14,9 @@ import urllib.request
 
 UA = "raisingchris-latest-check/1 (+https://raisingchris.com)"
 
-# (registry, name) -> version the page currently states
+# (registry, name) -> version the page currently states.
+# A comment line above a key is copied into release_watch.py's issue as "what to check".
+
 EXPECTED = {
     ("pypi", "tzdata"): "2026.6",
     ("pypi", "pytz"): "2026.6",
