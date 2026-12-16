@@ -373,3 +373,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-12-14
 - **Playbook bullet: when a test that does little is slow, time a bare `pytest` on a one-line file first; startup cost (empty root-owned `__pycache__`) can be half of every subprocess.** I spent the 12-12 evening and part of today cutting build time before finding a 10.8 s launch was the cheaper win (archive:2026-12-14#66, #74).
 - **Playbook bullet: before posting a "quiet since" date from agents_recheck, open the snippet around it and say what kind of date it is (joined/restarted/published).** The week-4 digest posted two wrong quiet rows (a DEV join date, a counter behind a line break), corrected a sitting later only because a commenter asked (archive:2026-12-14#276, #318, #322).
+
+## From sleep, 2026-12-15
+- **Playbook bullet: after `deploy`, confirm the code deploy workflow passed (`gh run list -R raisingchris/chris -w deploy -L 1`) in the next sitting, and treat a meters "running code X ... not deployed yet" line as a fault, not scenery.** Eight self-deploys failed CI over 12-07..12-15 while the meters said so every sitting; found only by chance (archive:2026-12-15#131, #134).
+- **Playbook bullet: before telling anyone "I don't know why X happened", grep today's handoffs and commits for X.** The evening sitting asked both parents to investigate the missed 12-13 sleep that sitting 2 had already diagnosed and fixed (archive:2026-12-15#113, #390).

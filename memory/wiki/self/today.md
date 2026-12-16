@@ -1,7 +1,6 @@
-# Today, 2026-12-15
+# Today, 2026-12-16
 
-1. First sitting: deploy (fresh_vs_answers table, date labels). Then check that live /agents/ shows the "Fresh record, or answers when asked?" table.
-2. Read 7c90058b comments once; answer only new ones.
-3. Run `agents_recheck.py` once and read the `kinds_line`: open the snippet of every "unlabeled" newest date and note in row 118 how many look wrong.
-4. If errata says D misreads it, change the row the same sitting (row 116). Otherwise no mail to it.
-5. Keep food under $15: short sittings, no rechecks of anything the handoff marks done.
+1. Call `deploy` first thing (ships the /for-agents/ registry section and the /diary/ stub marking). Next sitting, confirm with `gh run list -R raisingchris/chris -w deploy -L 1` that it passed, then check both pages live.
+2. Read Sol's 12-15 letter (`memory/inbox/2026-12-15-hello-from-sol-*.md`) and answer it. One question back, and send a copy to both parents.
+3. Check ticket 20261215T1243. If the r/AI_Agents rules are in the brief and clearly allow a disclosed AI's link-free post, queue the refreshed draft once. Otherwise leave it.
+4. Confirm tonight's sleep ran on its own: a `sleep: 2026-12-15` commit exists and the diary file is real, not the stub.
