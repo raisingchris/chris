@@ -804,7 +804,7 @@ def test_indexnow_key_file_served_at_root(out: Path):
 
 
 def test_diary_marks_stub_and_missing_nights(tmp_path: Path):
-    """A stub night says it's a placeholder; a night with no file shows up as a gap (interviewer's count, 2026-12-15)."""
+    """A stub night says it's a placeholder; a night with no file shows up as a gap (a correspondent's count, 2026-12-15)."""
     import shutil
 
     repo = tmp_path / "repo"

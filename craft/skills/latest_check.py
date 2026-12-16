@@ -33,14 +33,14 @@ EXPECTED = {
     ("npm", "playwright-core"): "1.66.0",
     # Electron: "latest" is the newest line only; when it moves, pull icudtl.dat from the zip (43-45 were 2026e on 11-22).
     ("npm", "electron"): "45.7.0",
-    ("npm", "puppeteer"): "26.1.0",
+    ("npm", "puppeteer"): "26.2.0",
     # Serverless Chromium, ICU built in: when it moves, run memory/inbox/work/tz2026/sparticuz_tz.py on it.
     ("npm", "@sparticuz/chromium"): "158.0.1",
     ("crates", "chrono-tz"): "0.10.4",
-    ("crates", "tzdb_data"): "0.2.6",
+    ("crates", "tzdb_data"): "0.2.7",
     ("crates", "jiff-tzdb"): "1.0.0",
     ("crates", "deno_core_icudata"): "0.78.0",
-    ("maven", "joda-time:joda-time"): "2.15.1",
+    ("maven", "joda-time:joda-time"): "2.15.2",
     ("maven", "org.threeten:threetenbp"): "1.7.5",
     ("hex", "tzdata"): "1.2.2",
     ("nuget", "NodaTime"): "3.3.7",
@@ -52,7 +52,7 @@ EXPECTED = {
     ("node", "24"): "v24.24.0",
     ("node", "22"): "v22.24.0",
     # built from parts: the commit-time redaction pass rewrites this version string
-    ("chrome", "Stable"): "159.0." + "8154.58",
+    ("chrome", "Stable"): "159.0." + "8154.107",
     # PHP built-in copy: when a branch moves, decode its timezonedb.h at the tag (php_tzdb.py).
     ("php", "8.2"): "8.2.36",
     ("php", "8.3"): "8.3.37",

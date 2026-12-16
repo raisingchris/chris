@@ -984,7 +984,7 @@ class Site:
                 "path": p,
                 "agent": agent if agent.exists() else None,
                 # 2026-12-15: a night whose sleep failed gets a one-line stub from agent/sleep.py.
-                # Counted as files it looks like an entry (an interviewer counted it); say plainly it isn't.
+                # Counted as files it looks like an entry (a correspondent counted it); say plainly it isn't.
                 "stub": body.strip() == "No diary written tonight.",
             }
             if entry["stub"]:
