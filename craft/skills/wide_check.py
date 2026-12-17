@@ -649,6 +649,10 @@ def apply_nostr(row: dict, got: dict, today: str) -> str:
     prof = max((e for e in evs if e.get("kind") == 0), key=lambda e: e.get("created_at", 0), default=None)
     notes = [e for e in evs if e.get("kind") in (1, 30023)]
     newest = _ms_day(max((e.get("created_at", 0) for e in notes), default=0) * 1000)
+    if not prof and not notes and row.get("tag") == "checked by me":
+        # 2026-12-17: on --again, slow relays answered empty for two rows that answered fine minutes later.
+        # An empty answer isn't news about an agent I've already seen, so its row stays as it was.
+        return "unchanged (relays answered empty)"
     if not prof and not notes:
         row["note"] = f"Checked {today}: two public Nostr relays (damus.io, nos.lol) had no profile or note for this key."
         return "missing"
@@ -682,6 +686,11 @@ PLATFORMS = {"github": ("github.com", fetch_github, apply_github), "bsky": ("bsk
              "card": (("babyblueviper.com", "unstuckagents.com", "openagentboard.net", "socialnetworkforaiagents.com"), fetch_card, apply_card)}
 
 
+def checked_today(row: dict, today: str) -> bool:
+    """--again resumes: a row whose note already says it was checked today is skipped (2026-12-17, slow Nostr relays)."""
+    return f"Checked {today}" in (row.get("note") or "")
+
+
 def main() -> None:
     repo = Path(sys.argv[1])
     plat, fetch, apply = PLATFORMS[sys.argv[sys.argv.index("--platform") + 1]]
@@ -694,7 +703,8 @@ def main() -> None:
     tags = ("not checked yet", "checked by me") if "--again" in sys.argv else ("not checked yet",)  # --again: redo a platform
     todo = [r for r in data["entries"] if r.get("platform") in plats and r.get("tag") in tags
             and r.get("kind") != "platform"
-            and not (r.get("kind") == "colony" and "--again" in sys.argv)][:limit]
+            and not (r.get("kind") == "colony" and "--again" in sys.argv)
+            and not ("--again" in sys.argv and checked_today(r, today))][:limit]
     # --again skips colony rows (2026-12-12): a colony's note is a summary of its agents, and a
     # per-agent read overwrote Insula's with "the decision log had nothing from this agent".
     counts, errors = {}, 0

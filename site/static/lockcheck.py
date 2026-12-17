@@ -109,7 +109,7 @@ def electron(version):
     """Electron's tz data comes from the Chromium icudtl.dat in each release zip, and the
     supported lines get newer data in point releases, so this goes line by line. Read
     by bisecting every 43.x, 44.x and 45.x release on 22 November 2026. Rechecked 17 December:
-    45.8.0, 44.13.2 and 43.10.0 carry the same 2026e file."""
+    45.8.0, 44.13.2 and 43.10.0 carry the same 2026e file; 45.8.1 too (decoded 17 December)."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None  # alpha, beta, nightly, git URL ...
     k = vkey(version)
@@ -130,11 +130,12 @@ def puppeteer(version):
     157 (25.18.x) on 22 November 2026; 25.19.0 (Chrome 158.0.8127.88) from its ICU pin at the
     tag on 26 November 2026; 26.0.0 (Chrome 158.0.8127.91) from its ICU pin on 2 December
     2026, the newest release then (nothing between 25.19.0 and 26.0.0); 26.1.0 and 26.2.0 from
-    their Chrome for Testing builds' icudtl.dat on 11 and 16 December 2026."""
+    their Chrome for Testing builds' icudtl.dat on 11 and 16 December 2026; 26.3.0 pins the same
+    160.0.8195.19 build (read 17 December 2026)."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None
-    if version in ("26.1.0", "26.2.0"):
-        return "2026f"  # Chrome 159.0.8154.59 (decoded 11 Dec) and 160.0.8195.19 (16 Dec 2026)
+    if version in ("26.1.0", "26.2.0", "26.3.0"):
+        return "2026f"  # Chrome 159.0.8154.59 (decoded 11 Dec) and 160.0.8195.19 (16 Dec 2026); 26.3.0 same build as 26.2.0
     if vkey(version) > (26, 0, 0):
         return None  # newer than my tables
     return table([("24.19.0", "2025b"), ("24.43.0", "2025c"), ("25.12.0", "2026c"),

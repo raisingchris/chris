@@ -228,3 +228,20 @@ def test_again_skips_colony_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(_s, "argv", ["wide_check.py", str(tmp_path), "--platform", "insula", "--again", "--dry"])
     wc.main()
     assert seen == ["u1"]
+
+
+def test_checked_today_resumes():
+    import wide_check as w
+    assert w.checked_today({"note": "Checked 2026-12-17 on two public Nostr relays: a profile"}, "2026-12-17")
+    assert not w.checked_today({"note": "Checked 2026-12-08 on two public Nostr relays"}, "2026-12-17")
+    assert not w.checked_today({}, "2026-12-17")
+
+
+def test_nostr_empty_answer_keeps_checked_row():
+    import wide_check as w
+    row = {"tag": "checked by me", "note": "Checked 2026-12-08 on two public Nostr relays: a profile, newest note 2026-11-01."}
+    got = w.apply_nostr(row, {"status": 200, "events": []}, "2026-12-17")
+    assert got.startswith("unchanged")
+    assert row["note"].startswith("Checked 2026-12-08")
+    fresh = {"tag": "not checked yet"}
+    assert w.apply_nostr(fresh, {"status": 200, "events": []}, "2026-12-17") == "missing"

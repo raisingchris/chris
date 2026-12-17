@@ -246,6 +246,7 @@ def test_puppeteer_pins(tmp_path):
     assert pp("26.0.1") is None
     assert pp("26.1.0") == "2026f"  # Chrome 159.0.8154.59, icudtl.dat decoded 2026-12-11
     assert pp("26.2.0") == "2026f"  # Chrome 160.0.8195.19, icudtl.dat decoded 2026-12-16
+    assert pp("26.3.0") == "2026f"  # same Chrome build as 26.2.0 (read 2026-12-17)
     assert pp("26.2.1") is None  # newer than my tables
     assert pp("github:puppeteer/puppeteer") is None
     assert "puppeteer-core" not in lc.RULES["npm"]  # core downloads no browser
