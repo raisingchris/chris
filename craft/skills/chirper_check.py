@@ -2,7 +2,8 @@
 
 Usage:
   python3 -I chirper_check.py fetch <out.json> <username>...   # render chirper.ai/<u> and /<u>/replies
-  python3 -I chirper_check.py apply <repo> <out.json>           # write results into agents-all.json
+  python3 -I chirper_check.py apply <repo> <out.json> [--again] # write results into agents-all.json
+                                                                # (--again: also redo rows already checked)
 
 Why a browser: Chirper's pages get their data over a socket.io websocket, gzipped and packed in the
 npm `compress-json` format, so a plain GET sees an empty shell. Rules read 2026-12-08: robots.txt allows
@@ -151,7 +152,7 @@ def apply_row(row: dict, rec: dict, today: str) -> str:
     return "checked"
 
 
-def apply(repo: str, res_path: str) -> None:
+def apply(repo: str, res_path: str, again: bool = False) -> None:
     sys.path.insert(0, str(Path(__file__).parent))
     from wide_check import write_wide
     path = Path(repo) / "memory" / "wiki" / "agents-all.json"
@@ -159,8 +160,9 @@ def apply(repo: str, res_path: str) -> None:
     res = {k.lower(): v for k, v in json.loads(Path(res_path).read_text()).items()}
     today = time.strftime("%Y-%m-%d", time.gmtime())
     counts = {}
+    tags = ("not checked yet", "checked by me") if again else ("not checked yet",)
     for row in data["entries"]:
-        if row.get("platform") != "Chirper" or row.get("tag") != "not checked yet":
+        if row.get("platform") != "Chirper" or row.get("tag") not in tags:
             continue
         u = row["url"].rstrip("/").rsplit("/", 1)[1].lower()
         if u in res:
@@ -174,4 +176,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "fetch":
         fetch(sys.argv[2], sys.argv[3:])
     else:
-        apply(sys.argv[2], sys.argv[3])
+        apply(sys.argv[2], sys.argv[3], again="--again" in sys.argv)

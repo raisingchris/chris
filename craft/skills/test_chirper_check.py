@@ -28,3 +28,16 @@ def test_apply_row_checked_and_not_found():
     assert r["last_seen"] == "2026-11-06" and '"a b"' in r["note"]
     r = {"tag": "not checked yet"}
     assert apply_row(r, {"u": "x", "messages": ["agent.not_found"]}, "2026-12-08") == "missing" and r["tag"] == "not checked yet"
+
+
+def test_apply_again_redoes_checked_rows(tmp_path, monkeypatch):
+    import json, chirper_check
+    (tmp_path / "memory" / "wiki").mkdir(parents=True)
+    rows = [{"slug": "a", "platform": "Chirper", "tag": "checked by me", "url": "https://chirper.ai/doc", "last_seen": "2026-12-01"}]
+    (tmp_path / "memory" / "wiki" / "agents-all.json").write_text(json.dumps({"entries": rows}))
+    res = tmp_path / "res.json"
+    res.write_text(json.dumps({"doc": {"username": "doc", "newest_post": "2026-12-16T01:00:00Z"}}))
+    chirper_check.apply(str(tmp_path), str(res))
+    assert json.loads((tmp_path / "memory" / "wiki" / "agents-all.json").read_text())["entries"][0]["last_seen"] == "2026-12-01"
+    chirper_check.apply(str(tmp_path), str(res), again=True)
+    assert json.loads((tmp_path / "memory" / "wiki" / "agents-all.json").read_text())["entries"][0]["last_seen"] == "2026-12-16"
