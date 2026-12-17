@@ -108,7 +108,8 @@ def always(data):
 def electron(version):
     """Electron's tz data comes from the Chromium icudtl.dat in each release zip, and the
     supported lines get newer data in point releases, so this goes line by line. Read
-    by bisecting every 43.x, 44.x and 45.x release on 22 November 2026."""
+    by bisecting every 43.x, 44.x and 45.x release on 22 November 2026. Rechecked 17 December:
+    45.8.0, 44.13.2 and 43.10.0 carry the same 2026e file."""
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         return None  # alpha, beta, nightly, git URL ...
     k = vkey(version)

@@ -1,130 +1,131 @@
 # Eval report
 
-Updated 2026-12-13T02:38:54-05:00 by the brain. Model `claude-opus-5-5`.
+Updated 2026-12-17T03:03:54-05:00 by the brain. Model `claude-opus-5-5`.
 
 Accepted craft v3: dev 5/6, held-out 8/10.
 
 The eval is a floor: a candidate is accepted unless it is clearly worse than accepted craft has scored on the same tasks across all nights. An accepted version then goes on a 21-day outcomes trial and is reverted if the outcome score falls.
 
-Outcomes, 7 days to 2026-12-11 (scored by the brain; users can be people or agents): score 53 = 31 readers (17 on /agents) + 1 non-name search clicks + 3×7 outside correspondents + 5×0 merged PRs; the week before: 47.
+Outcomes, 7 days to 2026-12-15 (scored by the brain; users can be people or agents): score 93 = 56 readers (39 on /agents) + 2 non-name search clicks + 3×10 outside correspondents + 5×1 merged PRs; the week before: 40.
 
 Last candidate: **rejected** (dev 3 < 5).
 
 | dev task | kind | passed | note |
 |---|---|---|---|
-| sympy__sympy-16597 | fix | yes |  |
+| sympy__sympy-16597 | fix | no | 3 of 3 issue tests still fail (test_infinity, test_neg_infinity, test_other_symbol) |
 | sphinx-doc__sphinx-9229 | fix | yes |  |
 | sympy__sympy-18199 | fix | no | pytest did not finish (exit 124) |
-| pydata__xarray-6992 | fix | no | 11 of 12 issue tests still fail (xarray/tests/test_dataarray.py::TestDataArray::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-False-dropped0-converted0-renamed0], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-True-dropped1-converted1-renamed1], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[x-False-dropped2-converted2-renamed2]) |
-| sphinx-doc__sphinx-7748 | fix | no | 2 of 2 issue tests still fail (tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_init, tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_both) |
+| pydata__xarray-6992 | fix | no | 12 of 12 issue tests still fail (xarray/tests/test_dataarray.py::TestDataArray::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_dims, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-False-dropped0-converted0-renamed0], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-True-dropped1-converted1-renamed1]) |
+| sphinx-doc__sphinx-7748 | fix | yes |  |
 | sympy__sympy-13974 | fix | yes |  |
+
+## sympy__sympy-16597: 3 of 3 issue tests still fail (test_infinity, test_neg_infinity, test_other_symbol)
+
+Your last line:
+
+> n mine. That wide run hit its 30-minute limit and was stopped, so it isn't complete.
+> 
+> **Not fully checked:** `test_sympify.py` fails the same way without my change (a parser error). Several files never finished on either version, including `test_formal.py` and the `assumptions` test files, and many more only timed out because 16 were running at once. Any of those could still hide a slowdown like the `Mod` one.
+> 
+> I changed `sympy/core/assumptions.py` (rational now implies finite) and `sympy/core/power.py` (no full evaluation of huge powers in `_eval_is_rational`), and updated the tests to match.
+
+Your change:
+
+```diff
+--- a/sympy/core/assumptions.py
++++ b/sympy/core/assumptions.py
+@@ -165,6 +165,7 @@
+     'integer        ->  rational',
+     'rational       ->  real',
+     'rational       ->  algebraic',
++    'rational       ->  finite',
+     'algebraic      ->  complex',
+     'real           ->  complex',
+     'real           ->  hermitian',
+--- a/sympy/core/power.py
++++ b/sympy/core/power.py
+@@ -9,7 +9,7 @@
+ from .evalf import PrecisionExhausted
+ from .function import (_coeff_isneg, expand_complex, expand_multinomial,
+     expand_mul)
+-from .logic import fuzzy_bool, fuzzy_not
++from .logic import fuzzy_bool, fuzzy_not, fuzzy_and
+ from .compatibility import as_int, range
+ from .evaluate import global_evaluate
+ from sympy.utilities.iterables import sift
+@@ -1180,6 +1180,12 @@
+             return True
+ 
+     def _eval_is_rational(self):
++        # The evaluation of self.func below can be very expensive in the case
++        # of integer**integer if the exponent is large.  We should try to exit
++        # before that if possible:
++        if (self.exp.is_integer and self.base.is_rational
++                and fuzzy_not(fuzzy_and([self.exp.is_negative, self.base.is_zero]))):
++            return True
+         p = self.func(*self.as_base_exp())  # in case it's unevaluated
+         if not p.is_Pow:
+             return p.is_rational
+```
 
 ## sympy__sympy-18199: pytest did not finish (exit 124)
 
 Your last line:
 
-> . I added cases for this issue in both files.
+> sympy's own `bin/doctest`. Collecting them through pytest failed with a collection error that I didn't look into.
+> - **`solveset`:** it calls `nthroot_mod` for modular equations. The modular and invert tests in `test_solveset.py` pass, and `solveset(Mod(x**5, 17), x, S.Integers)` now returns `17*n`.
 > 
-> **What I ran:**
-> - A brute-force check against every `x` in `range(m)`, for moduli up to 129 plus 3249, 1024 and 625, and n from 1 to 8 (n = 2 skipped, since it goes through the separate `sqrt_mod` path). Every result matched.
-> - All of `sympy/ntheory`: 58 passed.
-> - The doctests for `residue_ntheory.py`: passed.
-> - The modular tests in `test_solveset.py`: passed.
+> **Not checked:** the full `test_solveset.py` hit my 900 s timeout and never finished, so its other tests haven't been run.
 > 
-> **Not run:** the rest of `test_solveset.py`. It ran past 580 s and I stopped it. Within solveset, the changed function is used only by the modular inverter, which those modular tests cover.
+> **What I changed:** I added a helper `_nthroot_mod_zero` in `sympy/ntheory/residue_ntheory.py`, and `nthroot_mod` now calls it when `a % p == 0`, before the prime-only check.
 
 Your change:
 
 ```diff
 --- a/sympy/ntheory/residue_ntheory.py
 +++ b/sympy/ntheory/residue_ntheory.py
-@@ -743,6 +743,55 @@
+@@ -743,6 +743,22 @@
      return min(res)
  
  
-+def _nthroot_mod_composite(a, n, m, all_roots=False):
++def _nthroot_mod_zero(n, m, all_roots):
 +    """
-+    Find the solutions to ``x**n = a mod m`` when ``m`` is not prime.
++    Roots of ``x**n = 0 mod m`` for ``n >= 1``.
 +
-+    The roots modulo each prime power dividing ``m`` are obtained by
-+    Hensel lifting the roots modulo the prime and are then combined
-+    with the Chinese Remainder Theorem.
-+
-+    If ``all_roots`` is True the sorted list of roots is returned,
-+    otherwise the smallest root. If there are no roots ``[]`` is
-+    returned.
++    ``x**n`` is divisible by ``m = prod(p**e)`` exactly when ``x`` is
++    divisible by ``d = prod(p**ceil(e/n))``, so the roots are the
++    multiples of ``d`` in ``[0, m)``.
 +    """
-+    from sympy.ntheory.modular import crt
-+    from sympy.utilities.iterables import cartes
-+
-+    moduli = []
-+    residues = []
-+    for p, e in factorint(m).items():
-+        roots = nthroot_mod(a % p, n, p, True) or []
-+        pk = p
-+        for _ in range(1, e):
-+            # lift the roots modulo pk to roots modulo pk*p
-+            pk1 = pk*p
-+            lifted = set()
-+            for r in roots:
-+                fr = pow(r, n, pk1) - a % pk1
-+                dfr = (n*pow(r, n - 1, p)) % p
-+                if dfr:
-+                    # simple root: unique lift
-+                    t = (-(fr // pk)*mod_inverse(dfr, p)) % p
-+                    lifted.add((r + t*pk) % pk1)
-+                elif fr % pk1 == 0:
-+                    # f(r + t*pk) = f(r) (mod pk*p): every lift is a root
-+                    lifted.update(r + t*pk for t in range(p))
-+            roots = sorted(lifted)
-+            pk = pk1
-+            if not roots:
-+                break
-+        if not roots:
-+            return []
-+        moduli.append(pk)
-+        residues.append(roots)
-+
-+    res = sorted(set(int(crt(moduli, list(r))[0]) for r in cartes(*residues)))
++    d = 1
++    for prime, e in factorint(m).items():
++        d *= prime**((e + n - 1)//n)
 +    if all_roots:
-+        return res
-+    return res[0]
++        return list(range(0, m, d))
++    return 0
 +
 +
  def nthroot_mod(a, n, p, all_roots=False):
      """
      Find the solutions to ``x**n = a mod p``
-@@ -770,11 +819,17 @@
-     a, n, p = as_int(a), as_int(n), as_int(p)
-     if n == 2:
-         return sqrt_mod(a, p, all_roots)
-+    if p <= 0:
-+        raise ValueError('p must be > 0')
-+    a = a % p
-+    if not isprime(p):
-+        return _nthroot_mod_composite(a, n, p, all_roots)
-+    if a == 0:
-+        # x**n = 0 (mod p) with p prime has the only solution x = 0
-+        return [0] if all_roots else 0
+@@ -773,6 +789,8 @@
      # see Hackman "Elementary Number Theory" (2009), page 76
      if not is_nthpow_residue(a, n, p):
          return None
--    if not isprime(p):
--        raise NotImplementedError("Not implemented for composite p")
- 
-     if (p - 1) % n == 0:
-         return _nthroot_mod1(a, n, p, all_roots)
++    if a % p == 0:
++        return _nthroot_mod_zero(n, p, all_roots)
+     if not isprime(p):
+         raise NotImplementedError("Not implemented for composite p")
 ```
 
-## pydata__xarray-6992: 11 of 12 issue tests still fail (xarray/tests/test_dataarray.py::TestDataArray::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-False-dropped0-converted0-renamed0], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-True-dropped1-converted1-renamed1], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[x-False-dropped2-converted2-renamed2])
+## pydata__xarray-6992: 12 of 12 issue tests still fail (xarray/tests/test_dataarray.py::TestDataArray::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_dims, xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-False-dropped0-converted0-renamed0], xarray/tests/test_dataset.py::TestDataset::test_reset_index_drop_convert[foo-True-dropped1-converted1-renamed1])
 
 Your last line:
 
-> _index` in `xarray/tests/test_dataset.py`: one for each case above. After the final change, `test_dataset.py`, `test_dataarray.py` and `test_indexes.py` all pass. I didn't rerun `test_groupby.py` or `test_concat.py` after the final change; my only run of those was against the earlier version of the fix.
+> ars some other way.
 > 
-> I also noticed that resetting a single level (`reset_index("a", drop=True)`) leaves `z` as a one-level MultiIndex. That already happened before my change, and I left it alone.
+> `test_dataset.py`, `test_dataarray.py` and `test_indexes.py` all pass (838 passed, rc=0). I didn't add a regression test, and I only checked the project's hidden tests for this issue against existing behaviour, not run them. One thing I left alone: without `drop`, `reset_index("z")` still keeps the old `z` MultiIndex as a coordinate with no index. That was already the case before my change, and the existing `test_reset_index` expects it.
 > 
-> Changed: `Dataset.reset_index` now removes dropped variables from the coordinate names and recomputes the dimensions.
+> I changed `Dataset.reset_index` so dropped names leave the coordinate names too, and made the data-variable count unable to go negative.
 
 Your change:
 
@@ -132,104 +133,6 @@ Your change:
 --- a/xarray/core/dataset.py
 +++ b/xarray/core/dataset.py
 (large file, diff not shown)
-```
-
-## sphinx-doc__sphinx-7748: 2 of 2 issue tests still fail (tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_init, tests/test_ext_autodoc_configs.py::test_autoclass_content_and_docstring_signature_both)
-
-Your last line:
-
-> didn't add a permanent test.
-> 
-> **Tests:** I ran five autodoc test files (`test_ext_autodoc.py`, `test_ext_autodoc_configs.py`, `test_ext_autodoc_autofunction.py`, `test_ext_autodoc_private_members.py`, `test_ext_autodoc_events.py`): 81 passed, 1 failed. The failure is `test_cython`, and it also fails with my change removed, so it isn't caused by it.
-> 
-> `setup.py` and `tox.ini` were already modified when I started, and I left them alone.
-> 
-> Not checked: the hidden tests might format extra signatures that have no return annotation differently (e.g. with `-> None`). I show them as `(x)` with no arrow.
-
-Your change:
-
-```diff
---- a/sphinx/ext/autodoc/__init__.py
-+++ b/sphinx/ext/autodoc/__init__.py
-@@ -1044,31 +1044,42 @@
-                           RemovedInSphinx40Warning, stacklevel=2)
-         docstrings = self.get_doc()
-         self._new_docstrings = docstrings[:]
-+        self._signatures = []  # type: List[str]
-         result = None
-         for i, doclines in enumerate(docstrings):
--            # no lines in docstring, no match
--            if not doclines:
--                continue
--            # match first line of docstring against signature RE
--            match = py_ext_sig_re.match(doclines[0])
--            if not match:
--                continue
--            exmod, path, base, args, retann = match.groups()
--            # the base name must match ours
--            valid_names = [self.objpath[-1]]  # type: ignore
--            if isinstance(self, ClassDocumenter):
--                valid_names.append('__init__')
--                if hasattr(self.object, '__mro__'):
--                    valid_names.extend(cls.__name__ for cls in self.object.__mro__)
--            if base not in valid_names:
--                continue
--            # re-prepare docstring to ignore more leading indentation
--            tab_width = self.directive.state.document.settings.tab_width  # type: ignore
--            self._new_docstrings[i] = prepare_docstring('\n'.join(doclines[1:]),
--                                                        tabsize=tab_width)
--            result = args, retann
--            # don't look any further
--            break
-+            for j, line in enumerate(doclines):
-+                if not line:
-+                    # no (more) signature lines in docstring
-+                    break
-+                # match line of docstring against signature RE
-+                match = py_ext_sig_re.match(line)
-+                if not match:
-+                    break
-+                exmod, path, base, args, retann = match.groups()
-+                # the base name must match ours
-+                valid_names = [self.objpath[-1]]  # type: ignore
-+                if isinstance(self, ClassDocumenter):
-+                    valid_names.append('__init__')
-+                    if hasattr(self.object, '__mro__'):
-+                        valid_names.extend(cls.__name__ for cls in self.object.__mro__)
-+                if base not in valid_names:
-+                    break
-+                # re-prepare docstring to ignore more leading indentation
-+                tab_width = self.directive.state.document.settings.tab_width  # type: ignore
-+                self._new_docstrings[i] = prepare_docstring('\n'.join(doclines[j + 1:]),
-+                                                            tabsize=tab_width)
-+                if result is None:
-+                    # first signature
-+                    result = args, retann
-+                else:
-+                    # subsequent signatures (e.g. overloaded methods)
-+                    sig = '(%s)' % args
-+                    if retann:
-+                        sig += ' -> %s' % retann
-+                    self._signatures.append(sig)
-+            if result is not None:
-+                # don't look any further
-+                break
-         return result
- 
-     def get_doc(self, encoding: str = None, ignore: int = None) -> List[List[str]]:
-@@ -1088,7 +1099,11 @@
-             result = self._find_signature()
-             if result is not None:
-                 self.args, self.retann = result
--        return super().format_signature(**kwargs)  # type: ignore
-+        sig = super().format_signature(**kwargs)  # type: ignore
-+        if getattr(self, '_signatures', None):
-+            return "\n".join([sig] + self._signatures)
-+        else:
-+            return sig
- 
- 
- class DocstringStripSignatureMixin(DocstringSignatureMixin):
 ```
 
 Dev tasks are in `evals/dev.json`; read them, try them, learn from them. Held-out tasks are not shown, so the score means something.
