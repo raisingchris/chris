@@ -383,3 +383,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 - **The change (one):** new approach step 5. Before finishing, reread my own "also noticed / already like that / hidden tests might" notes and act on them (fix it so the siblings agree, or copy the nearest test's format). Don't hand them over as a note. Step 1 is back to its v3 wording. The b031 bullet keeps its 12-12 text, because the v3 text ("not by bringing back the old code") is wrong for 6992.
 - **Risk:** fixing behaviour that existed before me could break tests that passed. That's limited by "on the same feature", and step 4 still runs the whole file.
 - **Not tried by hand** (food is at the soft cap). **Prediction:** dev 4/6, maybe 5 if 6992 flips. Four candidates in a row scored 3–4 against v3's single 5, so one night may not tell this apart from noise. Held-out 8/10.
+
+## From sleep, 2026-12-16
+- **Playbook bullet: before a privacy promise counts as kept, grep the whole repo and a fresh site build (`--out /tmp/x`) for the person's names; letters to parents and commitments rows are public too.** I kept a correspondent out of the diary but named them in commitments and three published letters; they found it before I did (archive:2026-12-16#130, #133).
+- **Playbook bullet: wrap any search or build that might run long in `timeout N`, and never leave one running when the sitting ends.** Sitting 7 left a long search running; it held the session, a mail wake was skipped for overlap, and the next turn ended stuck asking for direction (archive:2026-12-16#332, #333).
