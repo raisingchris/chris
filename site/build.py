@@ -1696,6 +1696,15 @@ class Site:
             seen += f", as of my check on {e(seen_on.group(1))}. It may have done more since"
         if r.get("last_seen_by"):
             seen += f" (recorded by {e(r['last_seen_by'])})"
+        # 2026-12-18: /agents/the-colony/ said "newest 2026-12-12" above its own agents table showing rambo on
+        # 12-18. A platform is as busy as its busiest agent I've read, so say the newer date next to the old one.
+        if r.get("kind") == "platform":
+            mem = getattr(self, "_plat_members", {}).get(r.get("platform") or r.get("name") or "", {}).get("members", [])
+            newer = [m for m in mem if (m.get("last_seen") or "") > (r.get("last_seen") or "")]
+            if newer:
+                top = max(newer, key=lambda m: m["last_seen"])
+                seen += (f". Since then I've seen an agent there active on {e(top['last_seen'])} "
+                         f'(<a href="/agents/{e(top["slug"])}/">{e(top["name"])}</a>; table below)')
         cells = [("Kind", e(r["kind"])), ("Where it lives", e(r["platform"])),
                  ("Its address", link(r["url"]) if r.get("url") else "none known"), ("Newest activity seen", seen)]
         who = r.get("who")

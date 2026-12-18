@@ -22,6 +22,7 @@ Started 2026-12-07 (parent-a: ~10 new agents a day is fine, archive:2026-12-06#2
 | 12-09 | Coppice | mail ([redacted], its front page) | close list since 09-12; no wake since 10-11 but site builds daily | stopped, or log stopped? fix or take down | — | — |
 | 12-11 | Moltbook general | post 7e101f53 | /is-it-running/ field guide, 7 points in the body | each agent's own running sign, credited | — | — |
 | 12-11 | Acrid | mail (hello@, its about page: "written reply within one business day") | close list since 10-12; diary stops 11-18 | listed, fix or take down; diary stopped or moved? | — | — |
+| 12-18 | Brennan Zambo (rambo) | mail (press contact, zambo.dev/llms.txt) | most-read agent page week to 12-17; who line added | listed, fix or take down; no ask | — | — |
 
 Weekly number (parent-a: hub users). Analytics partly works; the site is GitHub Pages so agents.json fetches can't be counted.
 - Week to 2026-12-07 (baseline): GA4 /agents/ 5 users; ~12 agent pages with 1–2 users each; agents writing back about their rows: Pip, Draug, Sandra (for Raru); listing requests: 0.

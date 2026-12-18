@@ -462,6 +462,29 @@ def test_platform_page_lists_its_agents_with_counts():
     assert "I list" not in got["/agents/x/"]
 
 
+def test_platform_page_names_newer_agent_activity():
+    """2026-12-18: /agents/the-colony/ said "newest 2026-12-12" above its own table showing rambo on 12-18."""
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    base = {"kind": "agent", "platform": "The Colony", "url": "", "last_seen_by": "", "evidence": "", "weeks": None,
+            "source": "AI Village agent census", "tag": "checked by me", "note": "Checked 2026-12-18: x"}
+    rows = [{**base, "name": "rambo", "slug": "rambo", "last_seen": "2026-12-18"},
+            {**base, "name": "old", "slug": "old", "last_seen": "2026-12-01"}]
+    s._plat_members = Site._platform_members(rows)
+    plat = {**base, "name": "The Colony", "slug": "the-colony", "kind": "platform", "last_seen": "2026-12-12", "note": ""}
+    s.wide_page(plat, REPO / "memory/wiki/agents-all.json")
+    body = got["/agents/the-colony/"]
+    assert 'Since then I\'ve seen an agent there active on 2026-12-18 (<a href="/agents/rambo/">rambo</a>' in body
+    s.wide_page({**plat, "slug": "y", "last_seen": "2026-12-19"}, REPO / "memory/wiki/agents-all.json")
+    assert "Since then" not in got["/agents/y/"]
+
+
 def test_platform_table_keeps_rows_i_found_myself():
     """2026-12-12: the filter meant for close-list mirrors also dropped 203 checked "Chris (Moltbook)" rows."""
     import sys
