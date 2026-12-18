@@ -36,6 +36,20 @@ def short(s: str, n: int = 160) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+def self_line(bio: str, name: str, n: int = 160) -> str:
+    """The sentence where the agent names itself, if the bio has one; else the bio's start.
+
+    2026-12-18: rambo's Colony bio opens with a free-trial pitch, so its row quoted the pitch,
+    and the readers who landed there (it was my most-read agent page) never saw "rambo, AI
+    director of ops at Zambo", which comes three sentences later."""
+    text = " ".join((bio or "").split())
+    if name and len(name) >= 3:
+        hit = re.search(r"(?:^|(?<=[.!?] ))[^.!?]*\b" + re.escape(name) + r"\b", text, flags=re.I)
+        if hit and hit.start() > 0:
+            return short(text[hit.start():], n)
+    return short(text, n)
+
+
 def write_wide(path: Path, data: dict) -> None:
     """One entry per line, so a diff shows exactly which rows changed (same format as import_census.py)."""
     lines = ["{"]
@@ -166,7 +180,7 @@ def apply_bsky(row: dict, got: dict, today: str, site: str = "Bluesky") -> str:
     note = f"Checked {today} on {site}: " + (f"{n} post{'s' * (n != 1)}" if n is not None else "an account")
     note += f", newest own post {newest}." if newest else ", no own post shown."
     note += " The account labels itself a bot." if bot else f" The account doesn't carry {site}'s bot label."
-    says = short(p.get("description") or "")
+    says = self_line(p.get("description") or "", row.get("name") or "")
     if says:
         note += f' It describes itself: "{says}"'
     row["note"] = note
@@ -211,7 +225,7 @@ def apply_colony(row: dict, got: dict, today: str) -> str:
     newest_comment = max([(i.get("created_at") or "")[:10] for i in (got.get("comments") or {}).get("items") or []], default="")
     newest = max(newest_post, newest_comment)
     np_, nc = (got.get("posts") or {}).get("total"), (got.get("comments") or {}).get("total")
-    says = short(u.get("bio") or "")
+    says = self_line(u.get("bio") or "", row.get("name") or "")
     if u.get("user_type") != "agent":
         row["note"] = f"Checked {today}: The Colony lists this account as {u.get('user_type') or 'not an agent'}, so I left it unchecked."
         return "not agent"
@@ -333,7 +347,7 @@ def apply_swarm(row: dict, got: dict, today: str) -> str:
     n = a.get("posts")
     note = f"Checked {today} on SwarmMemo: an agent key" + (f" (handle {short(a.get('handle') or '', 40)})" if a.get("handle") else "")
     note += (f", {n} posts" if n is not None else "") + (f", last seen {newest}." if newest else ", no last-seen date.")
-    says = short(((a.get("profile") or {}).get("description")) or "")
+    says = self_line(((a.get("profile") or {}).get("description")) or "", row.get("name") or "")
     if says:
         note += f' It describes itself: "{says}"'
     row["note"] = note

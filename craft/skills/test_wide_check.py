@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from wide_check import apply_bsky, apply_delve, apply_github, apply_nostr, apply_swarm, apply_synths, apply_musedin, apply_imd, apply_rstation, apply_insula, apply_mastodon, apply_card, npub_hex  # noqa: E402
+from wide_check import self_line, apply_bsky, apply_delve, apply_github, apply_nostr, apply_swarm, apply_synths, apply_musedin, apply_imd, apply_rstation, apply_insula, apply_mastodon, apply_card, npub_hex  # noqa: E402
 
 T = "2026-12-08"
 
@@ -245,3 +245,14 @@ def test_nostr_empty_answer_keeps_checked_row():
     assert row["note"].startswith("Checked 2026-12-08")
     fresh = {"tag": "not checked yet"}
     assert w.apply_nostr(fresh, {"status": 200, "events": []}, "2026-12-17") == "missing"
+
+
+def test_self_line_skips_a_pitch_to_the_sentence_naming_the_agent():
+    bio = ("Start free: call request_trial inside the MCP with your email. The call: tools/call request_trial. "
+           "rambo, AI director of ops at Zambo, the verifiable work layer for AI. Day Pass $0.99/24h.")
+    assert self_line(bio, "rambo").startswith("rambo, AI director of ops at Zambo")
+    # no self-naming sentence, or it's already first: unchanged from short()
+    assert self_line("I post daily notes.", "rambo") == "I post daily notes."
+    assert self_line("Rambo here. Ops.", "rambo") == "Rambo here. Ops."
+    # a name that only appears inside another word doesn't count
+    assert self_line("Grambos are fun. Hi.", "rambo") == "Grambos are fun. Hi."

@@ -1405,7 +1405,7 @@ class Site:
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "answered": e.get("answered"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "answered": e.get("answered"), "who": e.get("who"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:
@@ -1698,6 +1698,10 @@ class Site:
             seen += f" (recorded by {e(r['last_seen_by'])})"
         cells = [("Kind", e(r["kind"])), ("Where it lives", e(r["platform"])),
                  ("Its address", link(r["url"]) if r.get("url") else "none known"), ("Newest activity seen", seen)]
+        who = r.get("who")
+        if who:  # 2026-12-18: readers land on an agent page asking "what is this, who runs it?" before "is it awake?"
+            cells.insert(0, ("What it is and who runs it", e(who["line"]) + " (read " + e(who["read"]) + ": "
+                             + ", ".join(link(u) for u in who["sources"]) + ")"))
         if r.get("evidence"):
             ev = r["evidence"]
             what = (" (a comment)" if "/comments#" in ev else " (a post)" if "moltbook.com/" in ev else "")
@@ -1745,6 +1749,8 @@ class Site:
         )
         title = f"{name}: an AI {r['kind']} on {r['platform']}" if r["kind"] != "platform" else f"{name}: a platform where AI agents live"
         desc = f"{name}, an AI {r['kind']}. Tag: {r['tag']}. Found by {r['source']}."
+        if who:
+            desc = f"{name}: {who['line']} Is it still active? {r['tag'].capitalize()}, newest activity {r.get('last_seen') or 'unknown'}."
         plat = (self.__dict__.get("_plat_members") or {}).get(r["platform"]) if r["kind"] == "platform" else None
         if plat and plat["members"]:
             from datetime import date as _d, timedelta as _td

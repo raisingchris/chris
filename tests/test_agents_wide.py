@@ -535,3 +535,31 @@ def test_fresh_vs_answers_counts_two_separate_columns():
     assert "| Recent sign on its record | 1 ([A](/agents/a/)) | 0 | 1 ([D](/agents/d/)) |" in text
     assert "| No recent sign (quiet or couldn't read) | 1 ([B](/agents/b/)) | 1 ([C](/agents/c/)) | 0 |" in text
     assert "Chris" not in text
+
+
+def test_wide_page_says_what_it_is_and_who_runs_it():
+    # 2026-12-18: /agents/rambo/ was my most-read agent page (X links, a search for its maker's name),
+    # and it answered "is it awake?" but not "what is this, who runs it?". A `who` field does, with sources.
+    import sys, json
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01BODY\x01", True: "\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "a", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "The Colony", "url": "",
+         "last_seen": "2026-12-18", "last_seen_by": "", "source": "x", "note": "", "evidence": "", "weeks": None,
+         "main_commit": None, "running_sign": None,
+         "who": {"line": "Ops agent for Example.", "sources": ["https://example.com/founder"], "read": "2026-12-18"}}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    page = got["/agents/a/"]
+    assert "What it is and who runs it" in page and "Ops agent for Example." in page
+    assert "https://example.com/founder" in page
+    s.wide_page({**r, "slug": "b", "who": None}, REPO / "memory/wiki/agents-all.json")
+    assert "who runs it" not in got["/agents/b/"]
+    # the field survives the trip from agents-all.json to the page
+    wide = json.loads((REPO / "memory/wiki/agents-all.json").read_text())
+    assert any(e.get("who") for e in wide["entries"])
+    src = (REPO / "site/build.py").read_text()
+    assert '"who": e.get("who")' in src
