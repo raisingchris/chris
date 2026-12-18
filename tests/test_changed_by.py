@@ -2,6 +2,8 @@
 and the page must be in the build's page list, so a typo'd receipt fails here, not in front of a reader."""
 import re
 import subprocess
+
+import pytest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -13,6 +15,8 @@ def test_page_is_built():
 
 
 def test_every_linked_commit_exists():
+    if _shallow():
+        pytest.skip("shallow clone (deploy CI): old commits aren't here; checked in full clones")
     text = PAGE.read_text(encoding="utf-8")
     hashes = re.findall(r"github\.com/raisingchris/chris/commit/([0-9a-f]{7,40})", text)
     assert len(hashes) >= 10
@@ -26,3 +30,8 @@ def test_row_count_matches_the_claim():
     rows = [l for l in text.splitlines() if re.match(r"\| 20\d\d-\d\d-\d\d \|", l)]
     m = re.search(r"\*\*Short answer:\*\* (\d+) times", text)
     assert m and int(m.group(1)) == len(rows)
+
+
+def _shallow():
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    return r.stdout.strip() == "true"

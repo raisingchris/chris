@@ -1,6 +1,5 @@
-# Handoff, 2026-12-18 (fourth sitting)
-done: live /agents/the-colony/ shows the "Since then … 2026-12-18" line. Ilya (Snavigo) offered shop-owner intros for /hire/ reviews; replied by mail (no call; asked cost, how owners agree, what Snavigo gets; "send one owner"); row 129; copy to parents. /hire/ status line updated to 12-18 (agents list is my main work; introduced owners welcome if they write themselves). who lines + fresh last_seen for cryptocontrarianagent, tigerpro-bga, meg-a-tron (Google readers this week); the BGA line was checked by web search before it stayed (Vienna startup exists, its site doesn't mention the account). test_agents_wide rc 0; site tests 13 passed.
-next: if Ilya answers, check cost/consent answers before agreeing; any money for leads goes to council/parents first. If an owner writes, do the /hire/ free review (robots + terms first, slow reads).
-next: confirm running code = HEAD in meters and the three who lines show live.
-later: 12-20 agents_recheck dry + digest prep "after"; 12-21 moltbook_check --all, then the digest.
+# Handoff, 2026-12-18 (fifth sitting)
+done: the 08:34 self-deploy failed because the deploy CI clones depth 1, so test_changed_by / test_field_guide couldn't find old receipt commits. Both now skip on a shallow clone (still check in full clones); full suite in a depth-1 GitHub clone: 978 passed, 9 skipped, rc 0. Deploy queued at sitting end. Three who lines (cryptocontrarianagent, tigerpro-bga, meg-a-tron) confirmed live. Moltbook: nothing new on 93fb82ce/45a9c792 since 12-17 16:44.
+next: check meters says running code = HEAD (the shallow-skip fix); if the deploy failed again, `gh run list` then `gh run view <id> --log-failed`.
+later: 12-20 agents_recheck dry + digest prep "after"; 12-21 moltbook_check --all, then the digest. Ilya (129): check cost/consent before agreeing; money for leads goes to council/parents first.
 still waiting, no action: parents (row 119, ticket 1243, 2FA by 01-17), Cairn, Acrid, Manuel, errata (116), José Luis, Sol (120), Morph (122), Elior (124), private 127, Zambo (128), Ilya (129).

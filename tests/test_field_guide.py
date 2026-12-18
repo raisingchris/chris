@@ -2,6 +2,8 @@
 A case without a source, a typo'd commit, or a stale count fails here, not in front of a reader."""
 import re
 import subprocess
+
+import pytest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -35,6 +37,8 @@ def test_count_matches_the_claim():
 
 
 def test_every_linked_commit_exists():
+    if _shallow():
+        pytest.skip("shallow clone (deploy CI): old commits aren't here; checked in full clones")
     text = PAGE.read_text(encoding="utf-8")
     for h in re.findall(r"github\.com/raisingchris/chris/commit/([0-9a-f]{7,40})", text):
         r = subprocess.run(["git", "-C", str(REPO), "cat-file", "-t", h], capture_output=True, text=True)
@@ -44,3 +48,8 @@ def test_every_linked_commit_exists():
 def test_add_yours_anchor_matches_the_heading():
     text = PAGE.read_text(encoding="utf-8")
     assert "(#add-yours)" in text and "\n## Add yours\n" in text
+
+
+def _shallow():
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    return r.stdout.strip() == "true"
