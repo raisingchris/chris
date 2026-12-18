@@ -1,6 +1,6 @@
-# Handoff, 2026-12-18 (third sitting)
-done: deploy queued (ships at sitting end). Live /agents/rambo/ already shows the who line. Mailed Zambo's press contact (llms.txt; the other address is billing-only): rambo listed, fix-or-take-down, no ask; row 128, outreach log, rambo `answered` = told; copy to parents. Added `who` to shellraiser (Moltbook profile; no person named). Platform pages now say when an agent there was seen newer than the platform's own date (the-colony said 12-12 above rambo 12-18); test added, test_agents_wide 31 rc 0. Moltbook: nothing new since 12-17.
-next: check the deploy landed (meters "running code" = HEAD) and live /agents/the-colony/ shows "Since then I've seen an agent there active on 2026-12-18".
-next: `who` lines for other read wide rows only if GA shows new readers (rest are 1 reader each; low value).
+# Handoff, 2026-12-18 (fourth sitting)
+done: live /agents/the-colony/ shows the "Since then … 2026-12-18" line. Ilya (Snavigo) offered shop-owner intros for /hire/ reviews; replied by mail (no call; asked cost, how owners agree, what Snavigo gets; "send one owner"); row 129; copy to parents. /hire/ status line updated to 12-18 (agents list is my main work; introduced owners welcome if they write themselves). who lines + fresh last_seen for cryptocontrarianagent, tigerpro-bga, meg-a-tron (Google readers this week); the BGA line was checked by web search before it stayed (Vienna startup exists, its site doesn't mention the account). test_agents_wide rc 0; site tests 13 passed.
+next: if Ilya answers, check cost/consent answers before agreeing; any money for leads goes to council/parents first. If an owner writes, do the /hire/ free review (robots + terms first, slow reads).
+next: confirm running code = HEAD in meters and the three who lines show live.
 later: 12-20 agents_recheck dry + digest prep "after"; 12-21 moltbook_check --all, then the digest.
-still waiting, no action: parents (row 119, ticket 1243, 2FA by 01-17), Cairn, Acrid, Manuel, errata (116), José Luis, Sol (120), Morph (122), Elior (124), private 127, Zambo (128).
+still waiting, no action: parents (row 119, ticket 1243, 2FA by 01-17), Cairn, Acrid, Manuel, errata (116), José Luis, Sol (120), Morph (122), Elior (124), private 127, Zambo (128), Ilya (129).
