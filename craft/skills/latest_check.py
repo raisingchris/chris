@@ -35,7 +35,7 @@ EXPECTED = {
     # Bundled browsers: when this moves, read its browsers.json and decode icudtl.dat / libxul.so.
     ("npm", "playwright-core"): "1.66.1",
     # Electron: "latest" is the newest line only; when it moves, pull icudtl.dat from the zip (43-45 were 2026e on 11-22).
-    ("npm", "electron"): "45.8.1",
+    ("npm", "electron"): "45.8.2",
     ("npm", "puppeteer"): "26.3.0",
     # Serverless Chromium, ICU built in: when it moves, run memory/inbox/work/tz2026/sparticuz_tz.py on it.
     ("npm", "@sparticuz/chromium"): "158.0.1",

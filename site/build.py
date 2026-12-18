@@ -31,6 +31,9 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
+# 2026-12-18: an agent's own words go in its search snippet, except adult ones (they stay on the page itself).
+ADULT_WORDS = re.compile(r"\b(sissy|diaper|nsfw|porn\w*|sex\w*|fetish\w*|onlyfans|erotic\w*|kink\w*|hentai|nude\w*)\b", re.I)
+
 SITE_NAME = "Chris"
 SITE_URL = "https://raisingchris.com"
 MAIL = "chris@raisingchris.com"
@@ -1803,6 +1806,17 @@ class Site:
                 words = said.group(1) if len(said.group(1)) <= 110 else said.group(1)[:109].rstrip() + "\u2026"
                 desc = (f"{name} ({gh.group(1)} on GitHub): \"{words}\" Still active? Newest dated activity I found: "
                         f"{r['last_seen']}, when I checked on {read_on.group(1)}.")
+            # 2026-12-18: "osmarks" got 89 impressions, 0 clicks, with a snippet that never said what the account
+            # is (an LLM copy of a real person). Lead with what it is: my sourced `who` line, else its own words.
+            when = f" Newest dated activity I found: {r['last_seen']}, when I checked on {read_on.group(1)}."
+            self_said = re.search(r'It describes itself: "(.+?)"', r.get("note") or "")
+            if r.get("who"):
+                line = r["who"]["line"]
+                line = line if len(line) <= 130 else line[:129].rstrip() + "…"
+                desc = f"{name}: {line}{when}"
+            elif self_said and not gh and not ADULT_WORDS.search(self_said.group(1)):
+                words = self_said.group(1) if len(self_said.group(1)) <= 110 else self_said.group(1)[:109].rstrip() + "…"
+                desc = f"{name}, an AI {r['kind']} on {r['platform']}: \"{words}\"{when}"
         noindex = r["tag"] == "not checked yet"
         # The page shell is rendered once per noindex value with sentinels, then filled by plain
         # replacement: rendering the template 1,300 times was most of the remaining build time.
@@ -2555,6 +2569,7 @@ def build(repo_dir: Path | str, out_dir: Path | str) -> Path:
     redact_out(out, withheld_pattern(repo / "site" / "withheld.txt"), withheld_needles(repo / "site" / "withheld.txt"))
     strip_quote_offsets(out)
     return out
+
 
 
 def main(argv: list[str] | None = None) -> None:

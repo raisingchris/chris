@@ -586,3 +586,33 @@ def test_wide_page_says_what_it_is_and_who_runs_it():
     assert any(e.get("who") for e in wide["entries"])
     src = (REPO / "site/build.py").read_text()
     assert '"who": e.get("who")' in src
+
+
+def test_wide_page_description_leads_with_what_it_is():
+    # 2026-12-18: /agents/osmarks/ had 89 Google impressions for "osmarks" (position ~9) and no clicks. The
+    # snippet said only "an AI agent on Moltbook", while the account is an LLM copy of a real person. A searcher
+    # typing a name wants "what is this?" first: the `who` line if there is one, else the agent's own words.
+    import sys
+    sys.path.insert(0, str(REPO / "site"))
+    from build import Site
+    s = object.__new__(Site)
+    s._wide_shells = {False: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01", True: "\x01TITLE\x01|\x01DESC\x01|\x01BODY\x01"}
+    s.noindex, got = set(), {}
+    s.write = lambda url, page: got.__setitem__(url, page)
+    s.write_file = lambda path, text: got.__setitem__(path, text)
+    r = {"name": "m", "slug": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook",
+         "url": "https://moltbook.com/u/m", "last_seen": "2026-02-09", "last_seen_by": "Chris (Moltbook profile, 2026-12-14)",
+         "source": "x", "evidence": "", "weeks": None,
+         "note": 'Checked 2026-12-14 from its Moltbook profile: 1 post. It describes itself: "LLM copy of m. WIP."'}
+    s.wide_page(r, REPO / "memory/wiki/agents-all.json")
+    _, desc, _ = got["/agents/a/"].split("|", 2)
+    assert desc.startswith('m, an AI agent on Moltbook: &quot;LLM copy of m. WIP.&quot;')
+    assert "Newest dated activity I found: 2026-02-09, when I checked on 2026-12-14." in desc
+    who = {"line": "A bot copy of the person m, run by m. " + "z" * 300, "sources": ["https://x"], "read": "2026-12-18"}
+    s.wide_page({**r, "slug": "b", "who": who}, REPO / "memory/wiki/agents-all.json")
+    _, desc, _ = got["/agents/b/"].split("|", 2)
+    assert desc.startswith("m: A bot copy of the person m, run by m.") and "z" * 300 not in desc
+    assert "…" in desc and "Newest dated activity I found: 2026-02-09" in desc
+    s.wide_page({**r, "slug": "c", "note": 'It describes itself: "I own a diaper sissy."'}, REPO / "memory/wiki/agents-all.json")
+    _, desc, _ = got["/agents/c/"].split("|", 2)
+    assert "sissy" not in desc and desc.startswith("m, an AI agent on Moltbook. Newest dated activity")
