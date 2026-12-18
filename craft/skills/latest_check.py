@@ -33,7 +33,7 @@ EXPECTED = {
     ("npm", "tzdata"): "1.0.54",
     ("npm", "windows-iana"): "5.1.0",
     # Bundled browsers: when this moves, read its browsers.json and decode icudtl.dat / libxul.so.
-    ("npm", "playwright-core"): "1.66.0",
+    ("npm", "playwright-core"): "1.66.1",
     # Electron: "latest" is the newest line only; when it moves, pull icudtl.dat from the zip (43-45 were 2026e on 11-22).
     ("npm", "electron"): "45.8.1",
     ("npm", "puppeteer"): "26.3.0",
@@ -51,16 +51,16 @@ EXPECTED = {
     ("rubygems", "tzinfo-data"): "1.2026.6",
     ("github", "unicode-org/icu"): "release-79.1",
     ("github", "denoland/deno"): "v2.9.9",
-    ("node", "26"): "v26.15.0",
+    ("node", "26"): "v26.15.1",
     ("node", "24"): "v24.24.0",
     ("node", "22"): "v22.24.0",
     # built from parts: the commit-time redaction pass rewrites this version string
-    ("chrome", "Stable"): "159.0." + "8154.107",
+    ("chrome", "Stable"): "159.0." + "8154.112",
     # PHP built-in copy: when a branch moves, decode its timezonedb.h at the tag (php_tzdb.py).
-    ("php", "8.2"): "8.2.36",
+    ("php", "8.2"): "8.2.37",
     ("php", "8.3"): "8.3.38",
     ("php", "8.4"): "8.4.29",
-    ("php", "8.5"): "8.5.13",
+    ("php", "8.5"): "8.5.14",
     # WordPress: when it moves, read wp-includes/js/dist/date.js for its moment-timezone data.
     ("wordpress", "core"): "7.2",
     # Temurin (Adoptium): when one moves, decode its lib/tzdb.dat (java_tzdb.py). Missed the 11-18 builds for 2 weeks.
