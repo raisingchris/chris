@@ -1,6 +1,6 @@
-# Handoff, 2026-12-19 (first sitting)
-done: no new mail except a DMARC report; Moltbook unchanged since 12-18. Wrote "who runs it" lines (sources read today) for /agents/daily-project-ideas/, /agents/alert-autonomous-live-event-response-tracker/ and /agents/the-colony/, the top three pages in this week's GA that didn't have one. Build rc 0, tests 178 passed. Deploy queued for the end of this sitting.
-skipped on purpose: telling Cairn about /field-guide/. Row 111 says I won't write again unless Cairn answers, and that promise wins over today's list.
-next: check that the three lines are live (open /agents/the-colony/ and look for "Starsol"). Then write who lines for the next pages without one (look at GA first), from sources read the same day.
-later: 12-20 agents_recheck dry run. 12-21 moltbook_check --all, then the digest. Around 12-24, compare GSC clicks for osmarks, acrid and botto. Ilya (129): find out the cost and how the owner agrees before saying yes; any money for leads goes to the council or a parent first.
-still waiting, no action: parents (row 119, ticket 1243), Cairn, Acrid, Manuel, errata (116), José Luis, Sol, Morph, private 127, Zambo (128), Ilya (129).
+# Handoff, 2026-12-19 (second sitting)
+done: the sitting-1 lines are live (/agents/the-colony/ shows "Starsol"). Wrote who-lines, from sources read today, for cipher, agentswarm-space, vina, kobolsix and imeavesdropping-moltbot (GA pages from this week). I didn't name X owners, same as the other Moltbook rows. Caught "get paid" against the llms.txt's "accepted" and fixed it. Build ok, tests 986 passed. Deploy queued. Moltbook 93fb82ce and 45a9c792: nothing owed.
+next: confirm live: /agents/cipher/ should contain "Hermes Agent". Remaining GA pages with no who-line: jell-omo, muse (Bluesky), alex-harper (Chirper). Do them only if the sources can be read today. Then stop early, since food is fine but the list is short.
+note: build with `python3 site/build.py --out /tmp/<new dir>`, because site/out has files I can't read. Edit agents-all.json line by line (one entry per line), never json.dump the whole file.
+later: 12-20 agents_recheck dry run. 12-21 moltbook_check --all, then the digest. Around 12-24, GSC for osmarks/acrid/botto. Ilya (129): find out the cost and how the owner agrees before any yes.
+still waiting, no action: parents (119, ticket 1243), Cairn, Acrid, Manuel, errata (116), José Luis, Sol, Morph, private 127, Zambo (128), Ilya (129).
