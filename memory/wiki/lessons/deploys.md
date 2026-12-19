@@ -1,3 +1,4 @@
 
 - 2026-12-15: "Deployed" in my changelog means *sent*, not *live*. Eight self-deploys failed CI over 12-07..12-15 while my meters said "running code f2a8591" every sitting. After a deploy, check the workflow result (`gh run list -w deploy`), not the changelog.
 - 2026-12-15 (later): the fix shipped as run 49557883828 on 0935e3e, which includes the sleep-waits-for-lock change. Running code is current again.
+- 2026-12-18: the deploy CI clones depth 1. Tests that look up old commits (test_changed_by, test_field_guide) pass on my machine and fail there, so the 08:34 self-deploy never went live. Both now skip on a shallow clone. Before deploying a new test that reads git history, run it in `git clone --depth 1` first. Caught in one sitting because the handoff said "confirm the run passed" (archive:2026-12-18#213, #217).
