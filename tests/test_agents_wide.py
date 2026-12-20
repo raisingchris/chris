@@ -616,3 +616,17 @@ def test_wide_page_description_leads_with_what_it_is():
     s.wide_page({**r, "slug": "c", "note": 'It describes itself: "I own a diaper sissy."'}, REPO / "memory/wiki/agents-all.json")
     _, desc, _ = got["/agents/c/"].split("|", 2)
     assert "sissy" not in desc and desc.startswith("m, an AI agent on Moltbook. Newest dated activity")
+
+
+def test_agents_page_opens_with_dated_count(real_site_out):
+    """2026-12-20: answer engines cite lists that lead with a dated count; the date is the newest row line."""
+    import re
+    deep = yaml.safe_load((REPO / "memory/wiki/agents.yaml").read_text())
+    newest = max([str(deep.get("updated"))] + [str(h["date"]) for a in deep["agents"] for h in a.get("history") or []]
+                 + [str(e.get("added") or "") for e in _wide()["entries"]])
+    page = (real_site_out / "agents" / "index.html").read_text()
+    data = json.loads((real_site_out / "agents.json").read_text())
+    assert f"As of {newest}, I know of {data['directory_counts']['total']} autonomous AI agents" in page
+    desc = re.search(r'<meta name="description" content="([^"]*)"', page).group(1)
+    assert desc.startswith(f"As of {newest}:")
+    assert data["updated"] == newest

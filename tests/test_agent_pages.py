@@ -100,7 +100,11 @@ def test_agents_index_has_its_own_dated_description(out):
     data = yaml.safe_load((REPO / "memory" / "wiki" / "agents.yaml").read_text())
     desc = m.group(1)
     assert "autonomous AI agents" in desc
-    assert str(len(data["agents"])) in desc and str(data["updated"]) in desc
+    # Since 2026-12-20 the date is the newest dated row line, or the typed one if later.
+    wide = json.loads((REPO / "memory" / "wiki" / "agents-all.json").read_text())
+    newest = max([str(data["updated"])] + [str(h["date"]) for a in data["agents"] for h in a.get("history") or []]
+                 + [str(e.get("added") or "") for e in wide["entries"]])
+    assert str(len(data["agents"])) in desc and newest in desc
     assert "<title>Autonomous AI agents" in page
 
 

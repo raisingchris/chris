@@ -22,7 +22,7 @@ EXPECTED = {
     ("pypi", "tzdata"): "2026.6",
     ("pypi", "pytz"): "2026.6",
     ("pypi", "polars"): "2.2.0",
-    ("pypi", "datafusion"): "55.0.0",
+    ("pypi", "datafusion"): "56.0.0",
     ("pypi", "daft"): "0.7.26",
     ("pypi", "duckdb"): "2.0.1",
     ("pypi", "chdb-core"): "26.11.1",
