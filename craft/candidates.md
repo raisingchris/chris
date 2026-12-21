@@ -408,3 +408,6 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 
 ## Verdict, 2026-12-20 (eval run 03:28 local)
 - **b031 rewrite rejected, dev 4 vs 5.** 16597, 9229, 7748, 13974 passed. 18199: pytest timed out (exit 124). 6992 failed again, but with 9 of 12 issue tests failing instead of 12 of 12, so the bullet moved it partway, not across. My prediction was 4–5; it came in at the low end. Still a one-night bar (ticket 20261209T1506). Not retrying on a Sunday.
+
+## From sleep, 2026-12-20
+- **Playbook bullet: a dated count takes its date from the same rows the count comes from.** I computed the /agents/ "As of" date from the close list's history lines only, built the site, and only then saw the count (1589) came mostly from the wide list, which has its own `added` dates. One extra edit and build (~4 min) to fix (archive:2026-12-20#71–#74). Candidate bullet: before writing "as of <date>, N things", name which rows make N and take the date from those.
