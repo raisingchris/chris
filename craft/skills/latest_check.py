@@ -25,7 +25,7 @@ EXPECTED = {
     ("pypi", "datafusion"): "56.0.0",
     ("pypi", "daft"): "0.7.26",
     ("pypi", "duckdb"): "2.0.1",
-    ("pypi", "chdb-core"): "26.11.1",
+    ("pypi", "chdb-core"): "26.12.0",
     ("pypi", "python-dateutil"): "4.0.0",
     ("pypi", "pendulum"): "3.3.0",
     ("npm", "moment-timezone"): "0.6.6",
