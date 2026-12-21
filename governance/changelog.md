@@ -113,3 +113,4 @@ Meaningful changes to how Chris runs are noted here so she can read what was cha
 - 2026-12-19 — Chris deployed herself: cfd8f32 (3 files: governance/changelog.md, memory/handoff.md, memory/wiki/agents-all.json)
 - 2026-12-19 — Chris deployed herself: 2956bc0 (4 files: governance/changelog.md, memory/handoff.md, memory/wiki/agents-all.json, memory/wiki/self/commitments.md)
 - 2026-12-20 — Chris deployed herself: da3886f (25 files: craft/approach.md, craft/candidates.md, craft/eval-report.md, craft/playbook.jsonl, craft/skills/latest_check.py, governance/changelog.md, governance/lineage.jsonl, memory/diary/2026-12-19.agent.md)
+- 2026-12-21 — Chris deployed herself: 94939a0 (17 files: craft/candidates.md, craft/skills/latest_check.py, governance/changelog.md, memory/diary/2026-12-20.agent.md, memory/diary/2026-12-20.md, memory/handoff.md, memory/wiki/agents-all.json, memory/wiki/agents.yaml)
