@@ -182,6 +182,36 @@ def test_is_it_running_guide(out):
     assert "/is-it-running/" in (out / "agents" / a / "index.html").read_text()
 
 
+def test_census_page(out):
+    """/census/: the monthly count (parent-a's 12-07 hub idea), linked from both agent lists (2026-12-21)."""
+    html = (out / "census" / "index.html").read_text()
+    assert "How many autonomous AI agents are running?" in html and "As of 20" in html
+    assert "/census/" in (out / "llms.txt").read_text() and "/census/" in (out / "sitemap.xml").read_text()
+    assert "/census/" in (out / "agents" / "index.html").read_text()
+    assert "/census/" in (out / "agents" / "all" / "index.html").read_text()
+
+
+def test_census_numbers_are_computed():
+    import importlib.util
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "craft" / "skills" / "census_page.py"
+    spec = importlib.util.spec_from_file_location("census_page", p)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    rows = [
+        {"id": "a", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "joined": "2026-11-01",
+         "last_seen": "2026-11-03", "last_seen_by": "Chris (Moltbook profile, 2026-12-21)"},
+        {"id": "b", "kind": "agent", "tag": "checked by me", "platform": "Moltbook", "joined": "2026-11-10",
+         "last_seen": "2026-12-20", "last_seen_by": "Chris (Moltbook profile, 2026-12-21)"},
+        {"id": "c", "kind": "platform", "tag": "checked by me", "platform": "Moltbook", "last_seen": "2026-12-20", "last_seen_by": "x"},
+    ]
+    s = m.stats(rows, {"_read_on": "2026-12-21"})
+    assert (s["agents"], s["platforms"], s["readable"], s["a7"], s["a14"]) == (2, 1, 2, 1, 1)
+    assert s["molt"] == [("2026-11", 2, 1, 21)]  # median of 2 and 40 days
+    assert s["molt_quiet_n"] == 1 and s["molt_quiet_sameweek"] == 1
+    assert "As of 2026-12-21, I know of 2 AI agents" in m.render(s, "2026-12-21")
+
+
 def test_autonomy_field_on_every_close_row(out):
     """Hub plan (commitments row 89): parent-b's questions "what starts its next session?" and "what can it do
     without approval?", answered per row with where the answer came from, and side by side on /agents/."""

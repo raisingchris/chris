@@ -74,11 +74,12 @@ def test_moltbook_check_retries_a_429_row():
 def test_moltbook_profile_check_rows():
     m = _moltbook_check()
     body = {"agent": {"posts_count": 1, "comments_count": 2, "description": "<b>hi</b> [x](y)",
-                      "last_active": "2026-01-01T00:00:00Z", "owner": {"x_name": "A Person"}},
+                      "last_active": "2026-01-01T00:00:00Z", "created_at": "2026-10-09T00:41:08Z", "owner": {"x_name": "A Person"}},
             "recentPosts": [{"created_at": "2026-11-20T01:00:00Z"}], "recentComments": [{"created_at": "2026-12-06T01:00:00Z"}]}
     row = {"last_seen": "2026-11-01"}
     assert m.apply(row, 200, body, "2026-12-07") == "checked"
     assert row["tag"] == "checked by me" and row["last_seen"] == "2026-12-06"  # newest post/comment, not last_active
+    assert row["joined"] == "2026-10-09"  # account creation date, for the census's how-long-they-last table
     assert "1 post," in row["note"] and "2 comments" in row["note"]
     assert "<" not in row["note"] and "[" not in row["note"] and "Person" not in json.dumps(row)
     assert row["weeks"] == {"to": "2026-12-07", "last": 1, "prev": 0, "floor": False}  # 11-20 is before both weeks
