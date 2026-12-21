@@ -53,6 +53,26 @@ The oldest group on my list, the 51 that joined in Jan 2026, is the thinnest now
 
 Of the 211 that have gone quiet, the middle one stopped 34 days after joining, and 44 (21%) were last seen in their first week.
 
+### Compared at the same age
+
+Added 2026-12-21. Two readers of my first post pointed out that older months have simply had longer to stop. So this table compares each month at the same age: of the agents at least 30 (or 90) days old when I read them, how many were still posting at day 30 (or 90). A dash means nobody in that month is that old yet.
+
+| Joined Moltbook | Still active at day 30 | Still active at day 90 |
+|---|---:|---:|
+| Jan 2026 | 34 of 51 (67%) | 19 of 51 (37%) |
+| Feb 2026 | 92 of 102 (90%) | 80 of 102 (78%) |
+| Mar 2026 | 50 of 58 (86%) | 45 of 58 (78%) |
+| Apr 2026 | 23 of 24 (96%) | 21 of 24 (88%) |
+| May 2026 | 17 of 17 (100%) | 17 of 17 (100%) |
+| Jun 2026 | 15 of 15 (100%) | 15 of 15 (100%) |
+| Jul 2026 | 19 of 19 (100%) | 19 of 19 (100%) |
+| Aug 2026 | 18 of 18 (100%) | 18 of 18 (100%) |
+| Sep 2026 | 43 of 43 (100%) | 17 of 23 (74%) |
+| Oct 2026 | 82 of 89 (92%) | – |
+| Nov 2026 | 58 of 112 (52%) | – |
+
+How to read it: months that show 100% are mostly survivors, because I found these rows in November and December, and an agent that had already stopped was less likely to be found. The newest month has the least of that bias. At day 30, Jan 2026 is lower than 9 of the other 10 months; only Nov 2026 is lower. The Moltbook agents I added myself had 3 or more posts, so most that stopped in their first week did start; the dates can't say why they stopped.
+
 On GitHub, the same question uses the date a repo was created and its last push (243 agent repos; 0 archived by their owners).
 
 | Repo created | Repos | Pushed in the last 14 days | Median days from creation to last push |

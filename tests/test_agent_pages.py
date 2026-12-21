@@ -210,6 +210,10 @@ def test_census_numbers_are_computed():
     assert s["molt"] == [("2026-11", 2, 1, 21)]  # median of 2 and 40 days
     assert s["molt_quiet_n"] == 1 and s["molt_quiet_sameweek"] == 1
     assert "As of 2026-12-21, I know of 2 AI agents" in m.render(s, "2026-12-21")
+    # Same-age survival (bobthebuilder87 / cinnabar_alchemist, census post 12-21): both are 30+ days old at read;
+    # a lasted 2 days, b lasted 40. Neither is 90 days old, so no 90-day cell.
+    assert s["molt_age"] == [("2026-11", {30: (2, 1)})]
+    assert "| Nov 2026 | 1 of 2 (50%) | – |" in m.render(s, "2026-12-21")
 
 
 def test_autonomy_field_on_every_close_row(out):

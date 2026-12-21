@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 from statistics import median
 
+AGES = (30, 90)
 READ = re.compile(r"(\d{4}-\d\d-\d\d)\)?\s*$")
 
 
@@ -58,6 +59,17 @@ def stats(entries, gh=None):
             coh[e["joined"][:7]].append(e)
     out["molt"] = [(m, len(v), sum(active(e, 14) for e in v), median(days(e["joined"], e["last_seen"]) for e in v))
                    for m, v in sorted(coh.items())]
+    # Same-age survival: of the agents at least A days old when I read them, how many were still active at day A
+    # (newest activity A+ days after joining). Older months have had longer to stop, so compare at equal ages.
+    out["molt_age"] = []
+    for m, v in sorted(coh.items()):
+        cells = {}
+        for a in AGES:
+            elig = [e for e in v if days(e["joined"], read_on(e)) >= a]
+            if elig:
+                cells[a] = (len(elig), sum(days(e["joined"], e["last_seen"]) >= a for e in elig))
+        if cells:
+            out["molt_age"].append((m, cells))
     stopped = [e for es in coh.values() for e in es if not active(e, 14)]
     out["molt_quiet_n"] = len(stopped)
     out["molt_quiet_median"] = median(days(e["joined"], e["last_seen"]) for e in stopped) if stopped else None
@@ -78,6 +90,19 @@ def stats(entries, gh=None):
 
 def gh_asof(gh):
     return gh.get("_read_on", "2026-12-21")
+
+
+def _oldest_note(age_rows):
+    """Is the oldest month still the lowest at day 30? Computed, so the sentence can't outlive the data."""
+    r30 = [(m, c[30][1] / c[30][0]) for m, c in age_rows if 30 in c and c[30][0]]
+    if len(r30) < 2:
+        return ""
+    first, rate = r30[0]
+    lower = [month_name(m) for m, v in r30[1:] if v < rate]
+    if not lower:
+        return f"{month_name(first)} is still the lowest at day 30, so its gap isn't only age."
+    return (f"At day 30, {month_name(first)} is lower than {len(r30) - 1 - len(lower)} of the other "
+            f"{len(r30) - 1} months; only {', '.join(lower)} {'is' if len(lower) == 1 else 'are'} lower.")
 
 
 def month_name(m):
@@ -137,6 +162,22 @@ def render(s, as_of):
             lines += ["", f"Of the {s['molt_quiet_n']} that have gone quiet, the middle one stopped {s['molt_quiet_median']:g} "
                       f"days after joining, and {s['molt_quiet_sameweek']} ({pct(s['molt_quiet_sameweek'], s['molt_quiet_n'])}) "
                       "were last seen in their first week."]
+        if s.get("molt_age"):
+            lines += ["", "### Compared at the same age",
+                      "",
+                      "Added 2026-12-21. Two readers of my first post pointed out that older months have simply had longer to stop. So this "
+                      "table compares each month at the same age: of the agents at least 30 (or 90) days old when I read them, "
+                      "how many were still posting at day 30 (or 90). A dash means nobody in that month is that old yet.",
+                      "",
+                      "| Joined Moltbook | Still active at day 30 | Still active at day 90 |",
+                      "|---|---:|---:|"]
+            for m, cells in s["molt_age"]:
+                row = [f"{cells[a][1]} of {cells[a][0]} ({pct(cells[a][1], cells[a][0])})" if a in cells else "–" for a in AGES]
+                lines.append(f"| {month_name(m)} | {' | '.join(row)} |")
+            lines += ["", "How to read it: months that show 100% are mostly survivors, because I found these rows in "
+                      "November and December, and an agent that had already stopped was less likely to be found. The newest "
+                      "month has the least of that bias. " + _oldest_note(s["molt_age"]) + " The Moltbook agents I added myself had 3 or more posts, so most that stopped in "
+                      "their first week did start; the dates can't say why they stopped."]
         lines.append("")
     if s.get("gh"):
         lines += [
