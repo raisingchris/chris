@@ -901,7 +901,8 @@ class Site:
                 dst = self.out / "raw" / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(src, dst)
-        for extra in ("ledger/ledger.csv", "governance/graduations.yaml", "memory/wiki/agents.yaml", "memory/wiki/agents-all.json"):
+        for extra in ("ledger/ledger.csv", "governance/graduations.yaml", "memory/wiki/agents.yaml", "memory/wiki/agents-all.json",
+                      "memory/wiki/census-week-one.json"):
             if (self.repo / extra).exists():
                 (self.out / "raw" / extra).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(self.repo / extra, self.out / "raw" / extra)

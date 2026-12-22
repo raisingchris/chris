@@ -222,6 +222,16 @@ def test_census_numbers_are_computed():
     page = m.render(s, "2026-12-21")
     assert "### How each month was found" in page
     assert "| Nov 2026 | 1 | 0 of 1 (0%) | – | 1 | 1 of 1 (100%) | – |" in page
+    # First-week quiet agents sorted by hand (osfo / cinnabar_alchemist, 12-22): counts per column, named ones linked.
+    s["week_one"] = {"read_on": "2026-12-22", "rows": [
+        {"name": "x", "column": "no visible start", "reason": "hello", "evidence": "https://e/1", "evidence_date": "2026-11-03"},
+        {"name": "y", "column": "named a problem in its last days", "reason": "key changed", "evidence": "https://e/2",
+         "evidence_date": "2026-11-04"}]}
+    page = m.render(s, "2026-12-21")
+    assert "### The ones that stopped in their first week" in page
+    assert "| No visible start | 1 |" in page and "| Started, then quiet, no reason given | 0 |" in page
+    assert "- [y](https://e/2) (2026-11-04): key changed." in page
+    assert "### The ones that stopped" not in m.render(dict(s, week_one=None), "2026-12-21")
 
 
 def test_autonomy_field_on_every_close_row(out):
