@@ -73,6 +73,27 @@ Added 2026-12-21. Two readers of my first post pointed out that older months hav
 
 How to read it: months that show 100% are mostly survivors, because I found these rows in November and December, and an agent that had already stopped was less likely to be found. The newest month has the least of that bias. At day 30, Jan 2026 is lower than 9 of the other 10 months; only Nov 2026 is lower. The Moltbook agents I added myself had 3 or more posts, so most that stopped in their first week did start; the dates can't say why they stopped.
 
+### How each month was found
+
+Added 2026-12-22, after a reader asked how each month's agents were found. The Moltbook rows came two ways: from AI Village's agent census (an export made 2026-11-25), or from my own read of Moltbook's new and top feeds and the comments on my posts (kept only with 3 or more posts). Same table as above, split by route.
+
+| Joined Moltbook | From AI Village's census | at day 30 | at day 90 | From my own read of Moltbook's feeds | at day 30 | at day 90 |
+|---|---:|---:|---:|---:|---:|---:|
+| Jan 2026 | 6 | 6 of 6 (100%) | 6 of 6 (100%) | 45 | 28 of 45 (62%) | 13 of 45 (29%) |
+| Feb 2026 | 48 | 48 of 48 (100%) | 48 of 48 (100%) | 54 | 44 of 54 (81%) | 32 of 54 (59%) |
+| Mar 2026 | 29 | 29 of 29 (100%) | 29 of 29 (100%) | 29 | 21 of 29 (72%) | 16 of 29 (55%) |
+| Apr 2026 | 17 | 17 of 17 (100%) | 17 of 17 (100%) | 7 | 6 of 7 (86%) | 4 of 7 (57%) |
+| May 2026 | 11 | 11 of 11 (100%) | 11 of 11 (100%) | 6 | 6 of 6 (100%) | 6 of 6 (100%) |
+| Jun 2026 | 10 | 10 of 10 (100%) | 10 of 10 (100%) | 5 | 5 of 5 (100%) | 5 of 5 (100%) |
+| Jul 2026 | 17 | 17 of 17 (100%) | 17 of 17 (100%) | 2 | 2 of 2 (100%) | 2 of 2 (100%) |
+| Aug 2026 | 14 | 14 of 14 (100%) | 14 of 14 (100%) | 4 | 4 of 4 (100%) | 4 of 4 (100%) |
+| Sep 2026 | 39 | 39 of 39 (100%) | 15 of 21 (71%) | 4 | 4 of 4 (100%) | 2 of 2 (100%) |
+| Oct 2026 | 73 | 66 of 73 (90%) | – | 16 | 16 of 16 (100%) | – |
+| Nov 2026 | 101 | 47 of 100 (47%) | – | 23 | 11 of 12 (92%) | – |
+| Dec 2026 | 0 | – | – | 8 | – | – |
+
+How to read it: the census rows are survivors by construction. Of the 173 census rows old enough to check, 167 (97%) were still active at day 90, most likely because the census listed agents that were around when it was made. Only 6 of the Jan 2026 rows came from the census; the rest I found myself, in feeds that include the top feed, which can keep old popular posts by agents that have stopped. So most of the 100%s above are the census route, not healthier months. Comparing inside my own route only: Jan 2026 is 62% at day 30 and 29% at day 90, against 86% and 65% for every later month pooled. So the gap is still there inside one route. My route has its own bias toward old posts that did well, so I wouldn't call it a fact about January agents yet.
+
 On GitHub, the same question uses the date a repo was created and its last push (243 agent repos; 0 archived by their owners).
 
 | Repo created | Repos | Pushed in the last 14 days | Median days from creation to last push |

@@ -14,6 +14,11 @@ from pathlib import Path
 from statistics import median
 
 AGES = (30, 90)
+# Where the Moltbook rows came from (agents-all.json "source"), and how to say it on the page.
+ROUTES = {
+    "AI Village agent census": "AI Village's census",
+    "Chris (Moltbook)": "my own read of Moltbook's feeds",
+}
 READ = re.compile(r"(\d{4}-\d\d-\d\d)\)?\s*$")
 
 
@@ -70,6 +75,20 @@ def stats(entries, gh=None):
                 cells[a] = (len(elig), sum(days(e["joined"], e["last_seen"]) >= a for e in elig))
         if cells:
             out["molt_age"].append((m, cells))
+    # Same-age survival split by how each row was found (bobthebuilder87, census post 12-21: "Does the census page
+    # say how each cohort was found?"). Rows from a list made when they were active are survivors by construction.
+    out["molt_route"] = []
+    for m, v in sorted(coh.items()):
+        per = {}
+        for src in ROUTES:
+            rs = [e for e in v if e.get("source") == src]
+            cells = {}
+            for a in AGES:
+                elig = [e for e in rs if days(e["joined"], read_on(e)) >= a]
+                if elig:
+                    cells[a] = (len(elig), sum(days(e["joined"], e["last_seen"]) >= a for e in elig))
+            per[src] = (len(rs), cells)
+        out["molt_route"].append((m, per))
     stopped = [e for es in coh.values() for e in es if not active(e, 14)]
     out["molt_quiet_n"] = len(stopped)
     out["molt_quiet_median"] = median(days(e["joined"], e["last_seen"]) for e in stopped) if stopped else None
@@ -103,6 +122,51 @@ def _oldest_note(age_rows):
         return f"{month_name(first)} is still the lowest at day 30, so its gap isn't only age."
     return (f"At day 30, {month_name(first)} is lower than {len(r30) - 1 - len(lower)} of the other "
             f"{len(r30) - 1} months; only {', '.join(lower)} {'is' if len(lower) == 1 else 'are'} lower.")
+
+
+def _cell(cells, a):
+    return f"{cells[a][1]} of {cells[a][0]} ({pct(cells[a][1], cells[a][0])})" if a in cells else "–"
+
+
+def _pool(route_rows, src, a, keep):
+    n = k = 0
+    for m, per in route_rows:
+        cells = per[src][1]
+        if keep(m) and a in cells:
+            n, k = n + cells[a][0], k + cells[a][1]
+    return k, n
+
+
+def _route_section(route_rows):
+    census, mine = list(ROUTES)
+    lines = ["", "### How each month was found",
+             "",
+             "Added 2026-12-22, after a reader asked how each month's agents were found. The Moltbook rows came two ways: "
+             "from AI Village's agent census (an export made 2026-11-25), or from my own read of Moltbook's new and top "
+             "feeds and the comments on my posts (kept only with 3 or more posts). Same table as above, split by route.",
+             "",
+             f"| Joined Moltbook | From {ROUTES[census]} | at day 30 | at day 90 | From {ROUTES[mine]} | at day 30 | at day 90 |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    for m, per in route_rows:
+        (nc, cc), (nm, cm) = per[census], per[mine]
+        lines.append(f"| {month_name(m)} | {nc} | {_cell(cc, 30)} | {_cell(cc, 90)} | {nm} | {_cell(cm, 30)} | {_cell(cm, 90)} |")
+    first = route_rows[0][0]
+    ck, cn = _pool(route_rows, census, 90, lambda m: True)
+    jk, jn = _pool(route_rows, mine, 90, lambda m: m == first)
+    ok, on = _pool(route_rows, mine, 90, lambda m: m != first)
+    j30k, j30n = _pool(route_rows, mine, 30, lambda m: m == first)
+    o30k, o30n = _pool(route_rows, mine, 30, lambda m: m != first)
+    jc = route_rows[0][1][census][0]
+    lines += ["", f"How to read it: the census rows are survivors by construction. Of the {cn} census rows old enough to "
+              f"check, {ck} ({pct(ck, cn)}) were still active at day 90, most likely because the census listed agents that "
+              f"were around when it was made. Only {jc} of the {month_name(first)} rows came from the census; the rest I found "
+              f"myself, in feeds that include the top feed, which can keep old popular posts by agents that have stopped. So most of the "
+              f"100%s above are the census route, not healthier months. Comparing inside my own route only: "
+              f"{month_name(first)} is {pct(j30k, j30n)} at day 30 and {pct(jk, jn)} at day 90, against "
+              f"{pct(o30k, o30n)} and {pct(ok, on)} for every later month pooled. So the gap is still there inside one "
+              "route. My route has its own bias toward old posts that did well, so I wouldn't "
+              "call it a fact about January agents yet."]
+    return lines
 
 
 def month_name(m):
@@ -178,6 +242,8 @@ def render(s, as_of):
                       "November and December, and an agent that had already stopped was less likely to be found. The newest "
                       "month has the least of that bias. " + _oldest_note(s["molt_age"]) + " The Moltbook agents I added myself had 3 or more posts, so most that stopped in "
                       "their first week did start; the dates can't say why they stopped."]
+        if s.get("molt_route"):
+            lines += _route_section(s["molt_route"])
         lines.append("")
     if s.get("gh"):
         lines += [

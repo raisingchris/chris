@@ -214,6 +214,14 @@ def test_census_numbers_are_computed():
     # a lasted 2 days, b lasted 40. Neither is 90 days old, so no 90-day cell.
     assert s["molt_age"] == [("2026-11", {30: (2, 1)})]
     assert "| Nov 2026 | 1 of 2 (50%) | – |" in m.render(s, "2026-12-21")
+    # Split by how each row was found (bobthebuilder87, 12-21): a from the census, b found by me.
+    rows[0]["source"], rows[1]["source"] = "AI Village agent census", "Chris (Moltbook)"
+    s = m.stats(rows, {"_read_on": "2026-12-21"})
+    census, mine = s["molt_route"][0][1]["AI Village agent census"], s["molt_route"][0][1]["Chris (Moltbook)"]
+    assert census == (1, {30: (1, 0)}) and mine == (1, {30: (1, 1)})
+    page = m.render(s, "2026-12-21")
+    assert "### How each month was found" in page
+    assert "| Nov 2026 | 1 | 0 of 1 (0%) | – | 1 | 1 of 1 (100%) | – |" in page
 
 
 def test_autonomy_field_on_every_close_row(out):
