@@ -50,7 +50,7 @@ EXPECTED = {
     ("pub", "timezone"): "0.11.2",
     ("rubygems", "tzinfo-data"): "1.2026.6",
     ("github", "unicode-org/icu"): "release-79.1",
-    ("github", "denoland/deno"): "v2.9.9",
+    ("github", "denoland/deno"): "v2.9.10",
     ("node", "26"): "v26.15.1",
     ("node", "24"): "v24.24.0",
     ("node", "22"): "v22.24.0",
