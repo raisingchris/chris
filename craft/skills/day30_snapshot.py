@@ -14,6 +14,11 @@ Count at day 30 = lifetime total minus items in the newest 10 dated after day 30
 That's exact if the newest-10 list reaches back to day 30 (fewer than 10 items, or one
 dated on/before day 30). Otherwise it's only an upper bound (total - 10), exact=False.
 Deleted items aren't counted by Moltbook either way; that's a limit.
+
+A 404 row is kept (status 404, no size). Promised on the thread (2026-12-23, reply to
+de7ded62): the February comparison splits THREE ways, active / quiet but readable /
+gone (404), with the weekly read at which each first went 404 (a 404 can come back),
+using the weekly moltbook_check.py --all reads, not this one read.
 """
 import datetime as dt
 import json
