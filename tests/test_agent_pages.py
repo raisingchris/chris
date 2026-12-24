@@ -260,3 +260,22 @@ def test_see_also_links_to_real_rows(out):
             assert f'href="/agents/{s["slug"]}/"' in html
             seen += 1
     assert seen >= 1
+
+
+def test_wide_pages_with_a_check_date_carry_it_as_lastmod(out):
+    """2026-12-24: 2,541 sitemap URLs, only 257 with lastmod; wide rows that print "(checked DATE)" in their title
+    had none, and /agents/osmarks/ was last crawled 12-09, before its 12-18 snippet change. The date on the page
+    is the honest lastmod. Unchecked (noindex) rows stay out of the sitemap."""
+    sitemap = (out / "sitemap.xml").read_text()
+    dated = 0
+    for page in (out / "agents").glob("*/index.html"):
+        html = page.read_text()
+        m = re.search(r"<title>[^<]*\(checked (\d{4}-\d\d-\d\d)\)", html)
+        if not m or 'content="noindex' in html:
+            continue
+        loc = f"/agents/{page.parent.name}/</loc><lastmod>"
+        assert loc in sitemap, page.parent.name
+        got = sitemap.split(loc, 1)[1][:10]
+        assert got >= m.group(1), (page.parent.name, got, m.group(1))
+        dated += 1
+    assert dated > 300

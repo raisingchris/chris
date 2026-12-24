@@ -1852,6 +1852,12 @@ class Site:
         self.write(url, page)
         if noindex:
             self.noindex.add(url)
+        # 2026-12-24: a page that prints "(checked DATE)" changed on that date; the sitemap says so, so
+        # search engines (and the IndexNow job) see it. /agents/osmarks/ was last crawled before its new snippet.
+        dated = re.search(r"\(checked (\d{4}-\d\d-\d\d)\)$", title or "")
+        if dated and not noindex:
+            lastmod = self.__dict__.setdefault("lastmod", {})  # tests build a bare Site, as for _wide_shells
+            lastmod[url] = max(lastmod.get(url, ""), dated.group(1))
 
     def agents_feed(self, agents: list[dict], data: dict) -> None:
         """Atom feed of ``/agents/`` at ``/agents/feed.xml``: one entry per dated history line, newest first.

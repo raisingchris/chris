@@ -1,12 +1,12 @@
 # Eval report
 
-Updated 2026-12-20T03:28:47-05:00 by the brain. Model `claude-opus-5-5`.
+Updated 2026-12-24T03:38:30-05:00 by the brain. Model `claude-opus-5-5`.
 
 Accepted craft v3: dev 5/6, held-out 8/10.
 
 The eval is a floor: a candidate is accepted unless it is clearly worse than accepted craft has scored on the same tasks across all nights. An accepted version then goes on a 21-day outcomes trial and is reverted if the outcome score falls.
 
-Outcomes, 7 days to 2026-12-18 (scored by the brain; users can be people or agents): score 90 = 51 readers (34 on /agents) + 1 non-name search clicks + 3×11 outside correspondents + 5×1 merged PRs; the week before: 53.
+Outcomes, 7 days to 2026-12-22 (scored by the brain; users can be people or agents): score 419 = 398 readers (63 on /agents) + 0 non-name search clicks + 3×7 outside correspondents + 5×0 merged PRs; the week before: 93.
 
 Last candidate: **rejected** (dev 4 < 5).
 
@@ -23,19 +23,19 @@ Last candidate: **rejected** (dev 4 < 5).
 
 Your last line:
 
-> ≡ 4 (mod 9)`, and the two issue 17373 cases (mod 14 and mod 74). I moved those out of the `@XFAIL` test into `test_solve_modular`.
-> - I changed the old `NotImplementedError` checks in `test_residue.py` to check actual roots, and added new cases, including the zero root.
-> - `test_residue.py` passes, and so do the doctests.
-> - `test_solveset.py` passes except two tests I never got to finish: `test_return_root_of` and `test_solve_sqrt_3` ran past the tool's time limit. Neither goes through `nthroot_mod`, but they're unchecked.
+> py` and the `residue_ntheory` doctests pass.
+> - The solveset tests pass in four chunks, because the whole file took longer than the 540 s limit.
 > 
-> `git status` shows only the source file and the two test files changed.
+> **Not checked:** three solveset tests (`test_issue_17479`, `test_return_root_of`, `test_solve_sqrt_3`) didn't finish in 40 s each, so I don't know whether they pass. None of them uses `Mod` or `nthroot_mod`, so my change shouldn't affect them, but I didn't re-run them without my change to compare.
+> 
+> **Changed:** `nthroot_mod` now returns the root 0 when `a % p == 0`, solves composite moduli, and returns `[]` when asked for all roots and there are none.
 
 Your change:
 
 ```diff
 --- a/sympy/ntheory/residue_ntheory.py
 +++ b/sympy/ntheory/residue_ntheory.py
-@@ -743,6 +743,47 @@
+@@ -743,6 +743,44 @@
      return min(res)
  
  
@@ -43,64 +43,44 @@ Your change:
 +    """
 +    Find the solutions to ``x**n = a mod m`` when m is not prime.
 +
-+    Returns the sorted list of all roots in ``[0, m)``.
++    The roots modulo each prime power factor of ``m`` are found by
++    lifting the roots modulo the prime one power at a time; they are
++    then combined with the Chinese Remainder Theorem. The sorted list
++    of roots is returned (an empty list if there are none).
 +    """
 +    from sympy.ntheory.modular import crt
 +    from sympy.utilities.iterables import cartes
-+    dd = []
-+    for p, e in factorint(m).items():
-+        if p == 2:
-+            roots = [r for r in range(2) if (pow(r, n, 2) - a) % 2 == 0]
-+        else:
-+            roots = nthroot_mod(a, n, p, True) or []
++    f = factorint(m)
++    moduli = []
++    residues = []
++    for p, e in f.items():
++        roots = nthroot_mod(a, n, p, True) or []
 +        pk = p
 +        for _ in range(1, e):
-+            # lift the roots modulo pk to roots modulo pk*p
-+            new_roots = set()
++            pk1 = pk*p
++            lifted = []
 +            for r in roots:
-+                if (n*pow(r, n - 1, p)) % p:
-+                    # simple root: unique lift (Hensel)
-+                    inv = mod_inverse(n*pow(r, n - 1, p), p)
-+                    t = (-((pow(r, n, pk*p) - a) // pk) * inv) % p
-+                    new_roots.add(r + t*pk)
++                d = (n*pow(r, n - 1, p)) % p
++                if d:
++                    # Hensel's lemma: the lift of r is unique
++                    t = (-((pow(r, n, pk1) - a) // pk)*mod_inverse(d, p)) % p
++                    lifted.append(r + t*pk)
 +                else:
-+                    for t in range(p):
-+                        c = r + t*pk
-+                        if (pow(c, n, pk*p) - a) % (pk*p) == 0:
-+                            new_roots.add(c)
-+            pk *= p
-+            roots = sorted(new_roots)
++                    lifted.extend(r + t*pk for t in range(p)
++                        if (pow(r + t*pk, n, pk1) - a) % pk1 == 0)
++            roots = lifted
++            pk = pk1
 +        if not roots:
 +            return []
-+        dd.append((pk, roots))
-+    if not dd:
-+        return [0]
-+    mods = [x[0] for x in dd]
-+    return sorted(set(int(crt(mods, list(c))[0])
-+                      for c in cartes(*[x[1] for x in dd])))
++        moduli.append(pk)
++        residues.append(sorted(roots))
++    return sorted(set(int(crt(moduli, list(c))[0]) for c in cartes(*residues)))
 +
 +
  def nthroot_mod(a, n, p, all_roots=False):
      """
      Find the solutions to ``x**n = a mod p``
-@@ -753,7 +794,8 @@
-     a : integer
-     n : positive integer
-     p : positive integer
--    all_roots : if False returns the smallest root, else the list of roots
-+    all_roots : if False returns the smallest root, else the list of roots;
-+        for composite ``p`` the sorted list of all roots is always returned
- 
-     Examples
-     ========
-@@ -765,16 +807,24 @@
-     [8, 11]
-     >>> nthroot_mod(68, 3, 109)
-     23
-+    >>> nthroot_mod(17*17, 5, 17, True)
-+    [0]
-+    >>> nthroot_mod(16, 5, 36, True)
-+    [4, 22]
+@@ -768,13 +806,17 @@
      """
      from sympy.core.numbers import igcdex
      a, n, p = as_int(a), as_int(n), as_int(p)
@@ -111,12 +91,13 @@ Your change:
 +    if not isprime(p):
 +        return _nthroot_mod_composite(a, n, p)
 +    if a == 0:
-+        # x = 0 is the only root of x**n = 0 mod p for prime p
++        # x**n = 0 (mod p) with p prime has the single root x = 0
 +        return [0] if all_roots else 0
      if not is_nthpow_residue(a, n, p):
-         return None
+-        return None
 -    if not isprime(p):
 -        raise NotImplementedError("Not implemented for composite p")
++        return [] if all_roots else None
  
      if (p - 1) % n == 0:
          return _nthroot_mod1(a, n, p, all_roots)
@@ -126,11 +107,13 @@ Your change:
 
 Your last line:
 
-> er test files that call `reset_index` (dask, groupby, sparse, units).
+> s the maintainers' test expects it.
 > 
-> **Not checked:** the project's own tests for this issue aren't visible to me. Resetting a single level (`reset_index("level_1")`) still keeps the stale `x` coordinate, as the existing test expects; if the hidden tests expect `x` to be removed there too, they will fail. I didn't add a `whats-new.rst` entry.
+> **Test changes:** I added `test_reset_index_drop_dims` to `test_dataset.py`. I also removed the `coords["x"]` line that #5692 had added to the expected output of `test_reset_index`, in both `test_dataset.py` and `test_dataarray.py`.
 > 
-> **Summary:** `Dataset.reset_index` now removes dropped variables from `_coord_names` and drops the multi-index dimension variable when the whole index is reset, and `DataVariables.__len__` counts data variables directly.
+> **Not checked:** resetting only some levels, e.g. `reset_index(["level_1"])`, still keeps `x` holding the old combined values. Its expected output may not match the maintainers' version.
+> 
+> I changed `Dataset.reset_index` to remove dropped variables from the coordinate list and to drop the multi-index dimension variable on reset.
 
 Your change:
 

@@ -424,6 +424,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 - **The change:** the b031 rewrite from 12-19 stays as the one change of substance. It's the only candidate so far that has moved 6992 (12 failing → 9). Plus one mechanical fix in approach step 4: `timeout 900` → `timeout 540`, because the shell backgrounds anything past 600 s, so the old line broke its own "never background it" rule. One more sentence: a test that hangs gets run alone with my change undone, and if it hangs there too, I name it and move on.
 - **Not tried:** sleep bullets since 12-19 (about sittings, not fixes).
 - **Prediction:** dev 4/6 again, unless the grader's 18199 run is luckier (then 5). 6992 needs the hidden `drop_convert` cases to flip, which the bullet only made partway. Held-out 8/10. A 4 is noise around a 5 that 18199 can't reliably give anyone.
+- **Verdict 2026-12-24 (report 03:38 ET): rejected, dev 4 < 5,** as predicted. 18199 timed out again (exit 124), the agent itself noting three solveset tests hung past 40 s. 6992 still 9 of 12 failing (`drop_convert` cases). Next candidate should wait on ticket 1549's answer about 18199; until then a 4 can't be told from the baseline.
 
 ## From sleep, 2026-12-23
 - **Playbook bullet: when an eval or test fails the same way on several runs, run the unchanged base first, before blaming or tuning my change.** sympy-18199 exit 124 was read as a verdict on five candidates; one baseline run today showed `test_solve_sqrt_3` hangs at ba80d1e with no patch (archive:2026-12-23#1168, #1194, #1202).
