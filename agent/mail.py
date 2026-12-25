@@ -374,6 +374,20 @@ class Mail:
                 out.append(safe)
         return out
 
+    def give_up_attachments(self, email_id: str, reason: str) -> Path | None:
+        """Stop retrying a mail's attachments: mark it complete and say so in the file.
+
+        Later redeliveries are then duplicates. Returns the inbox path, or None if not filed."""
+        path = self._find_by_email_id(email_id) if email_id else None
+        if path is None:
+            return None
+        text = path.read_text()
+        text = text.replace("attachments_complete: false\n", "attachments_complete: true\n", 1)
+        text = text.replace("\nSome attachments could not be downloaded. Delivery is pending and will retry.\n", "\n")
+        text += f"\nGave up downloading the missing attachments ({self.clean(reason)}). Ask the sender to resend them.\n"
+        path.write_text(text)
+        return path
+
     def mark_read(self, path: Path) -> None:
         path = self._safe(Path(path))
         if path is None:

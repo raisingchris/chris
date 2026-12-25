@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 STATE_FILE = "inbound.json"
 SEEN_MAX = 1000
+ATTACH_MAX_TRIES = 30     # attachment downloads that keep failing stop after this many polls...
+ATTACH_MAX_HOURS = 24     # ...or this long after the first failure, whichever comes first
 FIRST_RUN_DAYS = 2   # on the first poll, look back this far (covers a cutover gap)
 PAGE = 100
 STRIPE_TYPES = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
@@ -127,7 +129,13 @@ def poll_mail(services, list_fn=None, now: datetime | None = None) -> dict:
         return any(str(i.get("id") or "") in seen_set for i in page)
 
     items = (list_fn or _list_received)(key, known)
-    out = {"new": 0, "owner": 0, "pending": 0, "wake": False}
+    out = {"new": 0, "owner": 0, "pending": 0, "gave_up": 0, "wake": False}
+    pending = dict(load_state(state_dir).get("mail_pending") or {})
+
+    def save_pending() -> None:
+        state = load_state(state_dir)
+        state["mail_pending"] = pending
+        save_state(state_dir, state)
 
     def remember(eid: str) -> None:
         # Saved after every item, so a later failure can't make a forwarded mail go out twice.
@@ -150,8 +158,31 @@ def poll_mail(services, list_fn=None, now: datetime | None = None) -> dict:
         try:
             what = handle_received(services, payload)
         except AttachmentError:
+            row = pending.get(eid) or {"first": now.isoformat(), "tries": 0}
+            row["tries"] = int(row.get("tries") or 0) + 1
+            pending[eid] = row
+            try:
+                age = now - datetime.fromisoformat(row["first"])
+            except (TypeError, ValueError):
+                age = timedelta(0)
+            if row["tries"] >= ATTACH_MAX_TRIES or age >= timedelta(hours=ATTACH_MAX_HOURS):
+                reason = f"{row['tries']} tries since {str(row['first'])[:16]}Z"
+                try:
+                    services.mail.give_up_attachments(eid, reason)
+                except Exception as exc:  # noqa: BLE001 — stopping the retries matters more
+                    log.warning("give up on attachments failed: %s", exc)
+                services.archive.append("mail_attachments_gave_up",
+                                        {"email_id": eid, "tries": row["tries"], "first": row["first"]})
+                pending.pop(eid, None)
+                save_pending()
+                remember(eid)
+                out["gave_up"] += 1
+                continue
+            save_pending()
             out["pending"] += 1   # not marked seen: the next poll tries again
             continue
+        if pending.pop(eid, None) is not None:
+            save_pending()
         remember(eid)
         out["new"] += 1
         out["owner"] += what == "owner"

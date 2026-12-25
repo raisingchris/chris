@@ -145,3 +145,20 @@ def test_attachment_filename_scrubs_parent_identity(setup):
     assert "private.person" not in path.read_text()
     assert "/Users/" not in path.read_text()
     assert not any('private.person' in str(p) for p in mail.inbox_dir.rglob('*'))
+
+
+def test_give_up_marks_mail_complete_and_says_so(setup):
+    mail, event, records, rows = setup
+    mail.download_attachment = lambda _: (_ for _ in ()).throw(RuntimeError("down"))
+    with pytest.raises(attachments.AttachmentError):
+        mail.ingest(event)
+    path = next(mail.inbox_dir.glob("*.md"))
+    mail.mark_read(path)
+    assert mail.give_up_attachments("e1", "30 tries") == path
+    text = path.read_text()
+    assert "attachments_complete: true" in text and "attachments_complete: false" not in text
+    assert "gave up" in text.lower() and "read: true" in text
+    # a later redelivery is a duplicate, not another download
+    mail.fetch_attachments = lambda _: pytest.fail("must not retry after giving up")
+    assert mail.ingest(event) == path
+    assert mail.give_up_attachments("missing", "x") is None

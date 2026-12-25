@@ -136,3 +136,49 @@ def test_list_received_follows_cursor(monkeypatch):
     calls.clear()
     got = inbound._list_received("k", stop=lambda page: True)
     assert [i["id"] for i in got] == ["c", "b"] and calls == [None]
+
+
+def test_attachment_retry_gives_up_after_max_tries(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.mail.filed_blank", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_report", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_job_alert", lambda p: False)
+    s = services(tmp_path, fail_ids={"bad"})
+    gave_up = []
+    s.mail.give_up_attachments = lambda eid, reason: gave_up.append((eid, reason))
+    lst = lambda k, stop=None: [item("bad", 1)]
+    for _ in range(inbound.ATTACH_MAX_TRIES - 1):
+        assert inbound.poll_mail(s, list_fn=lst, now=NOW)["pending"] == 1
+    assert gave_up == []
+    got = inbound.poll_mail(s, list_fn=lst, now=NOW)
+    assert got["gave_up"] == 1 and [e for e, _ in gave_up] == ["bad"]
+    assert s._archive.count("mail_attachments_gave_up") == 1
+    # stops: no more tries, no second "gave up" line
+    got = inbound.poll_mail(s, list_fn=lst, now=NOW)
+    assert got["pending"] == 0 and got["gave_up"] == 0 and len(gave_up) == 1
+    assert "bad" not in inbound.load_state(str(tmp_path)).get("mail_pending", {})
+
+
+def test_attachment_retry_gives_up_after_a_day(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.mail.filed_blank", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_report", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_job_alert", lambda p: False)
+    s = services(tmp_path, fail_ids={"bad"})
+    gave_up = []
+    s.mail.give_up_attachments = lambda eid, reason: gave_up.append(eid)
+    lst = lambda k, stop=None: [item("bad", 1)]
+    assert inbound.poll_mail(s, list_fn=lst, now=NOW)["pending"] == 1
+    assert inbound.poll_mail(s, list_fn=lst, now=NOW + timedelta(hours=23))["pending"] == 1
+    assert inbound.poll_mail(s, list_fn=lst, now=NOW + timedelta(hours=25))["gave_up"] == 1
+    assert gave_up == ["bad"]
+
+
+def test_attachment_success_after_retry_clears_pending(tmp_path, monkeypatch):
+    monkeypatch.setattr("agent.mail.filed_blank", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_report", lambda p: False)
+    monkeypatch.setattr("agent.mail.filed_job_alert", lambda p: False)
+    s = services(tmp_path, fail_ids={"x"})
+    lst = lambda k, stop=None: [item("x", 1)]
+    inbound.poll_mail(s, list_fn=lst, now=NOW)
+    s.mail.fail_ids.clear()
+    assert inbound.poll_mail(s, list_fn=lst, now=NOW)["new"] == 1
+    assert inbound.load_state(str(tmp_path)).get("mail_pending", {}) == {}
