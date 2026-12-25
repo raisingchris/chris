@@ -159,3 +159,17 @@ def test_base_targets_a_maintenance_branch(tmp_path):
     assert '/compare/v6...' in cmp
     pull = [p for a, p in fake.calls if a[-1].endswith('/pulls')][0]
     assert pull['base'] == 'v6'
+
+
+def test_keeps_executable_bit(tmp_path):
+    import os
+    clone = make_clone(tmp_path)
+    fd = os.open(clone / 'build.sh', os.O_WRONLY | os.O_CREAT, 0o755)
+    os.write(fd, b'#!/bin/sh\n')
+    os.close(fd)
+    assert (clone / 'build.sh').stat().st_mode & 0o111
+    fake = FakeGH(compare_files=['build.sh', 'pkg/a.py'])
+    api_pr.open_pr(**kwargs(tmp_path, fake, clone=clone, files=['build.sh', 'pkg/a.py']))
+    tree = next(p for a, p in fake.calls if a[-1] == 'repos/me/proj/git/trees')
+    modes = {i['path']: i['mode'] for i in tree['tree']}
+    assert modes == {'build.sh': '100755', 'pkg/a.py': '100644'}

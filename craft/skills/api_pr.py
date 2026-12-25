@@ -83,7 +83,10 @@ def open_pr(*, clone: pathlib.Path, upstream: str, me: str, branch: str, message
             data = (clone / f).read_bytes()
             blob = run(['-X', 'POST', f'repos/{fork}/git/blobs'],
                        {'content': base64.b64encode(data).decode(), 'encoding': 'base64'})
-            items.append({'path': f, 'mode': '100644', 'type': 'blob', 'sha': blob['sha']})
+            # Keep the file's executable bit: a script sent as 100644 stops running
+            # (haskell-tzdata PR #22 lost build-tzdata.sh's +x this way).
+            mode = '100755' if (clone / f).stat().st_mode & 0o111 else '100644'
+            items.append({'path': f, 'mode': mode, 'type': 'blob', 'sha': blob['sha']})
         return items
 
     parent = base_sha
