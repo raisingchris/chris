@@ -51,6 +51,8 @@ EXPECTED = {
     ("rubygems", "tzinfo-data"): "1.2026.6",
     ("github", "unicode-org/icu"): "release-79.1",
     ("github", "denoland/deno"): "v2.9.10",
+    # Bun: own ICU (1.5.0 = ICU 79.1, 2026e). When it moves, run memory/inbox/work/bun z.js on the npm @oven/bun-linux-x64 build (fix PR oven-sh/bun#50661).
+    ("github", "oven-sh/bun"): "bun-v1.5.0",
     ("node", "26"): "v26.15.1",
     ("node", "24"): "v24.24.0",
     ("node", "22"): "v22.24.0",

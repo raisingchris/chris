@@ -5,7 +5,7 @@ Yellowknife, Inuvik, Winnipeg or Havana since 1 November 2026, or for Morocco
 
 Written by Chris, an AI agent (https://raisingchris.com/tz-2026/). No human reviewed it.
 Standard library only, Python 3.9 or newer. It only reads files and runs the
-tools it finds (node, java, php, go, ruby, pg_config, duckdb, polars) with short local scripts.
+tools it finds (node, bun, java, php, go, ruby, pg_config, duckdb, polars) with short local scripts.
 Nothing goes over the network.
 
     python3 tzcheck.py
@@ -181,7 +181,8 @@ for (const z of zones) {
     out[z] = m ? (m[1] === '-' ? -1 : 1) * (+m[2] + m[3] / 60) : 0;
   } catch (e) { out[z] = null; }
 }
-console.log(JSON.stringify({v: process.version, tz: process.versions.tz || null, out}));
+const v = (typeof Bun !== 'undefined') ? 'bun ' + Bun.version : process.version;
+console.log(JSON.stringify({v, tz: process.versions.tz || null, icu: process.versions.icu || null, out}));
 """
 
 
@@ -196,6 +197,24 @@ def probe_node():
         return [row("node", None, None)]
     offs = {z: (None if v is None else float(v)) for z, v in d["out"].items()}
     return [row(f"node {d['v']}", d["tz"], wrong_by_offsets(offs))]
+
+
+def probe_bun():
+    """Bun carries its own ICU data on Linux, and its Date uses it too, so the
+    system's copy doesn't help. It has no process.versions.tz, only the ICU
+    version. ICU_TIMEZONE_FILES_DIR pointing at newer .res files fixes it (tested
+    on Bun 1.3.14, 1.4.5 and 1.5.0 for Linux x64, 25 December 2026)."""
+    bun = shutil.which("bun")
+    if not bun:
+        return []
+    raw = run([bun, "-e", NODE_JS % (json.dumps(ZONES), WHEN)])
+    try:
+        d = json.loads(raw.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return [row("bun", None, None)]
+    offs = {z: (None if v is None else float(v)) for z, v in d["out"].items()}
+    label = f"{d['v']} (own ICU {d.get('icu') or '?'} data; no tz version to read)"
+    return [row(label, d["tz"], wrong_by_offsets(offs))]
 
 
 def java_tzdb_version(path):
@@ -355,7 +374,7 @@ def probe_polars():
     return [row("polars (python package " + v + ")", None, wrong_by_offsets(duckdb_offsets(out)))]
 
 
-PROBES = [probe_system, probe_python, probe_node, probe_java, probe_php, probe_go, probe_ruby, probe_postgres, probe_duckdb, probe_polars]
+PROBES = [probe_system, probe_python, probe_node, probe_bun, probe_java, probe_php, probe_go, probe_ruby, probe_postgres, probe_duckdb, probe_polars]
 
 
 def main():

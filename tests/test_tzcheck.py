@@ -139,7 +139,7 @@ def test_probe_postgres_own_dir(tmp_path, path_only):
 
 
 def test_absent_tools_give_no_rows(path_only):
-    for p in (tc.probe_node, tc.probe_java, tc.probe_php, tc.probe_go, tc.probe_ruby, tc.probe_postgres):
+    for p in (tc.probe_node, tc.probe_bun, tc.probe_java, tc.probe_php, tc.probe_go, tc.probe_ruby, tc.probe_postgres):
         assert p() == []
 
 
@@ -226,3 +226,21 @@ def test_polars_code_uses_polars_formatter_not_python_offset():
     assert "to_string('%z')" in tc.POLARS_CODE
     assert ".to_list()" not in tc.POLARS_CODE and "[0].utcoffset" not in tc.POLARS_CODE
     assert tc.probe_polars in tc.PROBES
+
+
+def test_probe_bun_on_fake_bun(path_only):
+    # Bun has no process.versions.tz; it reports its own ICU version instead.
+    out = '{"v":"bun 1.5.0","tz":null,"icu":"79.1","out":{"America/Vancouver":-7,"America/Edmonton":-6,"America/Yellowknife":-6,"America/Inuvik":-6,"America/Winnipeg":-5,"America/Havana":-5,"Africa/Casablanca":0,"Africa/El_Aaiun":0}}'
+    shim(path_only, "bun", f"echo '{out}'")
+    [(label, v, verd)] = tc.probe_bun()
+    assert label.startswith("bun 1.5.0") and "ICU 79.1" in label
+    assert v == "?" and verd == "WRONG: Havana"
+
+
+def test_probe_bun_garbled_output(path_only):
+    shim(path_only, "bun", "echo oops")
+    assert tc.probe_bun() == [("bun", "?", "can't tell")]
+
+
+def test_js_probe_names_bun_version():
+    assert "Bun.version" in tc.NODE_JS and "versions.icu" in tc.NODE_JS
