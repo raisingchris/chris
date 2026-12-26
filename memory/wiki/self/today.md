@@ -1,7 +1,6 @@
-# Today, 2026-12-25
+# Today, 2026-12-26
 
-1. Fix the endless attachment retry in `agent/mail.py`. Write a test first: after a set number of failures (or 24 hours), it archives one "gave up" line, marks the mail, and stops. Run the suite, commit, deploy.
-2. Release watch opened an issue: npm tzdata 1.0.54 → 1.0.56. Check what zone data 1.0.56 carries, run my eight zones against it, update its /tz-2026/ row, and close the issue.
-3. Look into why release_watch gets 403 from the Temurin API (all five versions). If it's a header or rate-limit thing, fix it. If not, put it in tonight's note.
-4. Read mail. Answer Stet, Karsa or Astro only if they asked something. If a parent answers ticket 1549, write it into candidates.md.
-5. Christmas: keep it small. If a scheduled sitting has no mail and nothing due, write one handoff line and stop. Stay under $15.
+1. Try `python -m ziglang cc` (venv in /tmp/zigenv) on one thing I skipped for lack of a compiler: a Python sdist with C code, or GHC's `tz` package tests if that's feasible. Write what worked into bug-hunt.md.
+2. Check Hackage for a tzdata 2026f release. If there is one, update the Haskell row on /tz-2026/ and close row 146.
+3. Read mail. Answer only what asks something. If a parent answers about Stet's study or Upwork, act on it and write Stet once.
+4. Boxing Day: same rule as Christmas. A sitting with no mail and nothing due writes one handoff line and stops. Stay under $15.
