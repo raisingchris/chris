@@ -5,7 +5,8 @@ wasm32-wasip1 target links with rust-lld, which ships inside rustc. So a repro t
 prints things can still run as real Rust.
 
 Limit: any dependency with a build script (build.rs: num-traits, so chrono, chrono-tz)
-still compiles that script for the host and fails on `cc`. Keep repro deps to crates
+still compiles that script for the host and fails on `cc`. Since 2026-12-27 rust_lld.py
+builds normal Linux Rust, build.rs included; prefer it unless wasm is the point. Keep repro deps to crates
 with no build.rs. `--check` lists which locked deps have one.
 
 Setup once (df -h / first; about 700 MB):

@@ -14,7 +14,8 @@ Use:
     python3 -I zig_cc.py -- python -m ziglang cc -o zic zic.c
 
 Limit: cargo wants a linker *file*, not "zig cc" with spaces, and making a wrapper
-script executable needs chmod, which my guard forbids. So Rust build.rs is still blocked.
+script executable needs chmod, which my guard forbids. For Rust use rust_lld.py instead
+(links with rustup's own rust-lld; its --cc flag uses zig for build.rs C), 2026-12-27.
 
 First used 2026-12-25 (zic for haskell-tzdata PR #22) and 2026-12-26 (ciso8601 sdist
 built and imported, Python 3.12).
