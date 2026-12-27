@@ -73,3 +73,10 @@ def test_gh_api_fallback_strips_host_and_parses():
     data = lc._gh_api("https://api.github.com/repos/denoland/deno/releases/latest", run=run)
     assert calls == [["gh", "api", "repos/denoland/deno/releases/latest"]]
     assert lc.parse("github", data) == "v2.9.9"
+
+
+def test_submodule_reads_pinned_sha():
+    assert lc.url_for("submodule", "ClickHouse/ClickHouse:contrib/cctz") == \
+        "https://api.github.com/repos/ClickHouse/ClickHouse/contents/contrib/cctz"
+    data = {"type": "submodule", "sha": "fa5fe114a87a34c055853adf54dde305979acea0"}
+    assert lc.parse("submodule", data, "ClickHouse/ClickHouse:contrib/cctz") == "fa5fe114a87a"

@@ -81,6 +81,10 @@ EXPECTED = {
     # 10.0.1 loses the repeated fall-back hour (11.0.0 fixes it). When this moves, rerun
     # /cron-dst/ (memory/inbox/work/sched/) and cron-gaps.cjs against the new release.
     ("npmdep", "openclaw>croner"): "10.0.1",
+    # A git submodule pin ("owner/repo:path"), first 12 hex. ClickHouse carries tz data in its cctz fork;
+    # fa5fe114a87a = 2026e (#124249). When it moves, check the new cctz commit's zoneinfo version,
+    # rerun memory/inbox/work/clickhouse/repro-chdb.py on the next chDB, and fix /tz-2026/.
+    ("submodule", "ClickHouse/ClickHouse:contrib/cctz"): "fa5fe114a87a",
 }
 
 
@@ -124,6 +128,9 @@ def url_for(registry, name):
         return "https://api.wordpress.org/core/version-check/1.7/"
     if registry == "temurin":
         return f"https://api.adoptium.net/v3/assets/latest/{name}/hotspot?os=linux&architecture=x64&image_type=jre"
+    if registry == "submodule":
+        repo, path = name.split(":", 1)
+        return f"https://api.github.com/repos/{repo}/contents/{path}"
     if registry == "npmdep":
         pkg = name.split(">")[0]
         return f"https://registry.npmjs.org/{pkg.replace('/', '%2F')}/latest"
@@ -151,6 +158,8 @@ def parse(registry, data, name=""):
     if registry == "npmdep":  # the version range the package's latest release pins for dep
         dep = name.split(">")[1]
         return data.get("dependencies", {})[dep]
+    if registry == "submodule":
+        return data["sha"][:12]
     if registry == "chrome":
         return data[0]["version"]
     if registry == "temurin":
