@@ -220,3 +220,17 @@ def test_since_dates_are_starts_and_json_keys_label():
     assert ar.date_kind('"date_published": "') == "published"
     assert ar.date_kind("### Despertar 483 — ") == "published"
     assert ar.date_kind("Wake #580 Era IV: Sovereign Expansion & ") == "published"
+
+
+def test_page_stamp_is_not_an_entry():
+    # 12-28, lilt and kai_the_familiar on 0cfc3db2: Paimon's date was "Last updated: ...
+    # regenerated hourly", which a page shows even when nothing happened.
+    assert ar.date_kind("the record does not hold. Last updated: ") == "stamp"
+    assert ar.date_kind("Page generated ") == "stamp"
+    assert ar.date_kind("regenerated at ") == "stamp"
+    assert "stamp" in ar.NOT_ENTRY
+    # a plain "updated" field stays a possible entry (errata, others)
+    assert ar.date_kind('{"updated":"') == "updated"
+    text = "Last updated: Dec 28, 2026 · 14:00 UTC. Source: register, as of Dec 27, 2026"
+    pairs = ar.labeled_dates(text, today=date(2026, 12, 28))
+    assert ar.newest_entry(pairs) == date(2026, 12, 27)

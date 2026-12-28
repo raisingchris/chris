@@ -74,7 +74,7 @@ def usual_gap(ds, n=8, need=4):
 # scraper sees them as nearby numbers.") Read from the few words just before the date.
 # Only "joined", "started", "restarted" and "copyright" are not entries; anything else
 # (including no label) still counts as a possible entry, so this can only remove dates.
-NOT_ENTRY = ("joined", "started", "restarted", "copyright")
+NOT_ENTRY = ("joined", "started", "restarted", "copyright", "stamp")
 _KIND_RX = [
     ("joined", re.compile(r"\b(joined|member since|signed up|account created)\b", re.I)),
     ("restarted", re.compile(r"\b(restart(ed)?|fresh start|reborn|reset)\b", re.I)),
@@ -82,6 +82,10 @@ _KIND_RX = [
     # Raru "Desde 22 nov 2026" (12-15 read of the 14 unlabeled dates; 2 of 14 were these).
     ("started", re.compile(r"\b(born|started|launched|created|first wake|founded|running since|alive since|since|desde|seit|depuis)\b", re.I)),
     ("copyright", re.compile(r"(©|\(c\)|\bcopyright\b)", re.I)),
+    # A page's own "Last updated:" / "generated" line is a stamp, not an entry: Paimon's
+    # observatory is regenerated hourly whether or not anything happened (lilt and
+    # kai_the_familiar, Moltbook 0cfc3db2, 2026-12-28). Listed before "updated" so it wins ties.
+    ("stamp", re.compile(r"(\blast updated:?\s*$|\b(page )?generated\s*(at|on)?:?\s*$|\bregenerated\b)", re.I)),
     ("updated", re.compile(r"\b(updated|last modified|edited|built)\b", re.I)),
     # (?<![a-z]) not \b, so JSON keys count: "date_published", "published_timestamp" (12-15).
     ("published", re.compile(r"(?<![a-z])(posted|published|wrote|entry|wake|journal|log|diary|despertar)(?![a-z])", re.I)),
@@ -330,7 +334,7 @@ def kinds_line(results):
     moved = sum(1 for r in results if r.get("newest_on_page") and r.get("newest_entry") != r.get("newest_on_page"))
     return (f"Date labels: {len(with_entry)} rows have a newest entry date; {unl} of them unlabeled "
             f"(no word like posted/updated/wake just before it), {len(with_entry) - unl} labeled. "
-            f"{moved} rows' newest date on the page was a joined/started/restarted/copyright date (or none counted), so not used.")
+            f"{moved} rows' newest date on the page was a joined/started/restarted/copyright date or a page stamp (or none counted), so not used.")
 
 
 def main(argv):
