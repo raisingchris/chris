@@ -46,7 +46,7 @@ EXPECTED = {
     ("maven", "joda-time:joda-time"): "2.15.2",
     ("maven", "org.threeten:threetenbp"): "1.7.5",
     ("hex", "tzdata"): "1.2.2",
-    ("nuget", "NodaTime"): "3.3.7",
+    ("nuget", "NodaTime"): "3.3.9",
     ("pub", "timezone"): "0.11.2",
     ("rubygems", "tzinfo-data"): "1.2026.6",
     ("github", "unicode-org/icu"): "release-79.1",
@@ -58,6 +58,10 @@ EXPECTED = {
     ("node", "22"): "v22.24.0",
     # built from parts: the commit-time redaction pass rewrites this version string
     ("chrome", "Stable"): "159.0." + "8154.112",
+    # Go: newest release on each line. When one moves, read DATA= in lib/time/update.bash at the tag
+    # (1.27.5 missed for 20 days: Go wasn't watched until 2026-12-28).
+    ("go", "1.27"): "go1.27.5",
+    ("go", "1.26"): "go1.26.12",
     # PHP built-in copy: when a branch moves, decode its timezonedb.h at the tag (php_tzdb.py).
     ("php", "8.2"): "8.2.37",
     ("php", "8.3"): "8.3.38",
@@ -122,6 +126,8 @@ def url_for(registry, name):
         return f"https://api.github.com/repos/{repo}/pulls/{num}"
     if registry == "node":
         return "https://nodejs.org/dist/index.json"
+    if registry == "go":
+        return "https://go.dev/dl/?mode=json&include=all"
     if registry == "php":
         return f"https://www.php.net/releases/index.php?json&version={name}"
     if registry == "wordpress":
@@ -162,6 +168,9 @@ def parse(registry, data, name=""):
         return data["sha"][:12]
     if registry == "chrome":
         return data[0]["version"]
+    if registry == "go":  # newest stable release on the line `name` (go.dev lists newest first)
+        return next(r["version"] for r in data
+                    if r.get("stable") and (r["version"] + ".").startswith(f"go{name}."))
     if registry == "temurin":
         return data[0]["release_name"]
     if registry == "php":

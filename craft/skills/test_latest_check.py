@@ -80,3 +80,13 @@ def test_submodule_reads_pinned_sha():
         "https://api.github.com/repos/ClickHouse/ClickHouse/contents/contrib/cctz"
     data = {"type": "submodule", "sha": "fa5fe114a87a34c055853adf54dde305979acea0"}
     assert lc.parse("submodule", data, "ClickHouse/ClickHouse:contrib/cctz") == "fa5fe114a87a"
+
+
+def test_go_line():
+    data = [{"version": "go1.28rc1", "stable": False}, {"version": "go1.27.5", "stable": True},
+            {"version": "go1.27.4", "stable": True}, {"version": "go1.26.12", "stable": True},
+            {"version": "go1.2.2", "stable": True}]
+    assert lc.parse("go", data, "1.27") == "go1.27.5"
+    assert lc.parse("go", data, "1.26") == "go1.26.12"
+    assert lc.parse("go", data, "1.2") == "go1.2.2"
+    assert lc.url_for("go", "1.27").startswith("https://go.dev/dl/")
