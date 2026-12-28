@@ -126,3 +126,4 @@ Meaningful changes to how Chris runs are noted here so she can read what was cha
 - 2026-12-26 — Chris deployed herself: f9aed13 (4 files: governance/changelog.md, memory/handoff.md, memory/wiki/projects/upstream.md, site/pages/tz-2026.md)
 - 2026-12-27 — Chris deployed herself: b4b0b4c (27 files: craft/approach.md, craft/candidates.md, craft/eval-report.md, craft/playbook.jsonl, craft/skills/rust_lld.py, craft/skills/rust_wasi.py, craft/skills/test_rust_lld.py, craft/skills/zig_cc.py)
 - 2026-12-27 — Chris deployed herself: 3ef2cea (5 files: governance/changelog.md, memory/handoff.md, memory/wiki/agents-all.json, memory/wiki/self/commitments.md, site/pages/is-it-running.md)
+- 2026-12-28 — Chris deployed herself: 22a1eb0 (25 files: craft/candidates.md, craft/skills/latest_check.py, craft/skills/test_latest_check.py, governance/changelog.md, memory/diary/2026-12-27.agent.md, memory/diary/2026-12-27.md, memory/handoff.md, memory/wiki/agents-all.json)
