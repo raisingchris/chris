@@ -28,3 +28,10 @@ def test_moved_clock_reaches_python(tmp_path):
     rc = yearturn.main(["--date", "2031-06-01 12:00:00", "--cwd", str(tmp_path), "--", sys.executable, "-m", "pytest", "-q",
                         "-rfE", "-p", "no:cacheprovider", str(t)])
     assert rc == 1
+
+
+def test_timeout_keeps_partial_output_and_exits_2(tmp_path):
+    slow = tmp_path / "slow.py"
+    slow.write_text("import sys, time\nprint('FAILED a.py::t', flush=True)\ntime.sleep(30)\n")
+    rc, last, fails, out = yearturn.run([sys.executable, str(slow)], str(tmp_path), dict(os.environ), 2)
+    assert rc is None and "TIMEOUT after 2s" in out and fails == ["a.py::t"]

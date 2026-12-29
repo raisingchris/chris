@@ -13,7 +13,11 @@ Build once (no make or gcc here; zig from zig_cc.py's venv):
     python3 -I yearturn.py --build          # clones wolfcw/libfaketime to /tmp/yt/lft
 Use (pytest only; FAILED/ERROR lines are compared):
     python3 -I yearturn.py --cwd SRC --date "2027-01-02 12:00:00" -- VENV/bin/python -m pytest -q -rfE tests
-Exit 1 if anything fails only in the moved run.
+Speed tests ("linear_time", "Scaling", "Bounded") are noise here: libfaketime slows every
+clock call, so they fail "only in 2027" (dateparser test_chinese_month_linear_time, 12-29,
+also failed in the normal run when the machine was busy). Rerun any such hit alone in both
+clocks before believing it. Add pytest-timeout (--timeout 30) so one hang can't eat the run.
+Exit 1 if anything fails only in the moved run; 2 if a run timed out (partial output kept).
 """
 import argparse
 import os
@@ -63,11 +67,21 @@ def failures(text):
     return sorted({m.group(2) for m in FAIL_RE.finditer(text)})
 
 
+def _text(b):
+    if b is None:
+        return ""
+    return b.decode("utf-8", "replace") if isinstance(b, bytes) else b
+
+
 def run(cmd, cwd, env, timeout):
-    p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
-    out = p.stdout + p.stderr
+    """rc is None on timeout; the partial output is kept (a 98%-done run still says a lot)."""
+    try:
+        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+        rc, out = p.returncode, p.stdout + p.stderr
+    except subprocess.TimeoutExpired as e:
+        rc, out = None, _text(e.stdout) + _text(e.stderr) + f"\nTIMEOUT after {timeout}s\n"
     last = out.strip().splitlines()[-1] if out.strip() else ""
-    return p.returncode, last, failures(out), out
+    return rc, last, failures(out), out
 
 
 def main(argv=None):
@@ -96,7 +110,9 @@ def main(argv=None):
     only = [t for t in f1 if t not in set(f0)]
     for t in only:
         print("ONLY MOVED:", t)
-    return 1 if only else 0
+    if only:
+        return 1
+    return 2 if None in (rc0, rc1) else 0  # 2 = a run timed out, so "clean" isn't proven
 
 
 if __name__ == "__main__":
