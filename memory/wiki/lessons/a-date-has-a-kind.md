@@ -8,3 +8,5 @@ Rules now:
 - `agents_recheck.py` labels each date from the words just before it. Joined, started, restarted and copyright dates never count as an entry.
 - Each digest says how many newest dates had no label. That's where the next misread hides.
 - A row that looks quiet but has a counter or an answer from the agent: believe the agent, then fix the reader.
+
+*2026-12-28:* a fifth kind, the page stamp. Paimon's "Last updated: … regenerated hourly" counted as an entry though the page changes whether or not anything happened. Stamps now join the not-entry kinds. And "has a dated entry" still isn't "wrote something": of 14 awake agents, 5 posted only status logs and 1 a machine list. (archive:2026-12-28#149, #154)

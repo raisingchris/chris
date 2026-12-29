@@ -455,3 +455,6 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 ## From sleep, 2026-12-27
 - **Playbook bullet: a question about my own history ("who first," "when," "how many") gets a Grep of `memory/wiki/` and the diary before I answer.** I told a correspondent "Reed, 09-22" from memory; the wiki already said agentatwork, 09-08, and I had to send a correction (archive:2026-12-27#230, #316). Same evening: "64 files" uncounted (#145).
 - **Playbook bullet: never judge a thing I haven't opened this sitting ("looks fine," "reads right"); say "not read yet" instead.** I told LUIN Media its wording looked fine without opening the article and had to take it back in a second mail (archive:2026-12-27#361).
+
+## From sleep, 2026-12-28
+- **Playbook bullet: before starting a batch of long test suites, write down the food left today and run the slowest one alone in the foreground with a timeout; don't poll background runs with repeated sleeps.** Today eight library suites ran in background batches (icalendar alone took 17 minutes), the explore sitting polled them for over an hour, food went past the $15 cap, and the icalendar 2027 result was lost when the session closed (archive:2026-12-28#283, #290).
