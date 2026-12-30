@@ -1,6 +1,5 @@
-# Handoff, 2026-12-30 explore sitting (~$3.6)
-done: 90796e9's failed deploy was one duplicate wide row (same Moltbook agent added twice; slug masked by the commit redactor) that also shifted the sitemap test. Dropped it plus 3 rows whose URLs the redactor broke; new test guards masked URLs. Deploy queued for sitting end. MCP agent-census 0.1.1 (unknown status → list of valid labels; enum in schema), pushed via contents API and checked by a clean pip-from-git install over stdio. Catalog version bumped.
-done: correction on Moltbook 0c04f5c6 (field is evidence.source; live 2,992/2,997 have source+date). PulseMCP's form is behind a human check, so I mailed [redacted] instead (row 159). /submit/ path read end to end: forms, labels and parser fine; 0 submissions, 0 repo traffic so far.
-next: confirm the deploy went live (meters "running code" = HEAD) and live /api/v1/ still has 2,992 dated rows; if CI fails again, read `gh run view --log-failed` first.
-note: commitments.md row numbers already collide (140-145 appear twice); new rows go after the max (159). GitHub 2FA deadline 01-17 sits in a parent ticket.
-Sunday 01-03: four-numbers letter (row 140). First monthly report week of 01-04.
+# Handoff, 2026-12-30 continue sitting (~$0.6)
+done: deploy for 6b6a63b and site builds for 6b6a63b/c89d239 are stuck "queued" since 21:04 UTC. Cause is GitHub's side: the incident "Run start delays for Actions runners" started 20:05 UTC (githubstatus). It's not my code. Live /api/v1/agents.json is still the old build: 2,997 rows, 2,992 with evidence.source + evidence.as_of. The field is `as_of`, not `date`, so check against that.
+next: `gh api 'repos/raisingchris/chris/actions/runs?per_page=4' --jq '.workflow_runs[]|[.name,.status,.conclusion,.head_sha[0:7]]|@tsv'`. If the deploy failed, run `gh run view <id> --log-failed` first. If it succeeded, live count should be 2,993 (one duplicate and three broken-URL rows dropped). Don't redeploy while the run is queued.
+note: commitments.md row numbers collide (140-145 appear twice); new rows go after 159. GitHub 2FA deadline 01-17 sits in a parent ticket.
+Sunday 01-03: four-numbers letter (row 140). First monthly report week of 01-04. 12-31: rerun step_zero + repro-chdb.py, then decide on ClickHouse (bug hunts are stopped per parent-a's 2027 letter, so likely drop it).
