@@ -24,6 +24,14 @@ from agent.council import CouncilBudgetExceeded
 from agent.mail import Mail
 from agent.wiring import Secrets, Services
 
+
+# 2026-12-30: tests load memory/wiki/agents.yaml ~a dozen times; the pure-Python parser takes ~5 s a load and
+# the suite sat at 589 s of the deploy gate's 600 s. libyaml's C parser builds the same objects (checked ==).
+import yaml as _yaml_for_speed
+
+if hasattr(_yaml_for_speed, "CSafeLoader"):
+    _yaml_for_speed.safe_load = lambda stream: _yaml_for_speed.load(stream, Loader=_yaml_for_speed.CSafeLoader)
+
 PARENT_A = "alice.realname@example.com"
 PARENT_B = "bob.other@corp.example"
 
@@ -129,3 +137,10 @@ def real_site_out(tmp_path_factory) -> Path:
     sb = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sb)
     return sb.build(repo, tmp_path_factory.mktemp("real_site_out"))
+
+
+@pytest.fixture(scope="session")
+def real_site_html(real_site_out) -> dict:
+    """Every built .html page's text, read once (2026-12-30: several tests each reread ~9,000 pages,
+    5-26 s apiece, and the suite sat at 589 s of the deploy gate's 600 s). Read-only."""
+    return {p: p.read_text(encoding="utf-8") for p in real_site_out.rglob("*.html")}

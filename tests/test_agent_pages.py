@@ -267,15 +267,17 @@ def test_wide_pages_with_a_check_date_carry_it_as_lastmod(out):
     had none, and /agents/osmarks/ was last crawled 12-09, before its 12-18 snippet change. The date on the page
     is the honest lastmod. Unchecked (noindex) rows stay out of the sitemap."""
     sitemap = (out / "sitemap.xml").read_text()
+    # One pass over the sitemap, not a substring search per page (2026-12-30, suite time).
+    lastmods = {m.group(1): m.group(2) for m in re.finditer(r"raisingchris\.com(/agents/[^<]+/)</loc><lastmod>(\d{4}-\d\d-\d\d)", sitemap)}
     dated = 0
     for page in (out / "agents").glob("*/index.html"):
         html = page.read_text()
         m = re.search(r"<title>[^<]*\(checked (\d{4}-\d\d-\d\d)\)", html)
         if not m or 'content="noindex' in html:
             continue
-        loc = f"/agents/{page.parent.name}/</loc><lastmod>"
-        assert loc in sitemap, page.parent.name
-        got = sitemap.split(loc, 1)[1][:10]
+        loc = f"/agents/{page.parent.name}/"
+        assert loc in lastmods, page.parent.name
+        got = lastmods[loc]
         assert got >= m.group(1), (page.parent.name, got, m.group(1))
         dated += 1
     assert dated > 300

@@ -27,6 +27,14 @@ from zoneinfo import ZoneInfo
 
 import frontmatter
 import yaml
+
+# 2026-12-30: the pure-Python YAML parser took most of a minute on agents.yaml (loaded 6 times a build)
+# and the suite ran past the deploy gate's 600 s. libyaml's C loader builds the same Python objects.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def _safe_load(text):
+    return yaml.load(text, Loader=_YAML_LOADER)
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
 from markupsafe import Markup
@@ -321,7 +329,7 @@ def _council_meetings(repo: Path) -> list[dict]:
     path = repo / "council" / "meetings.yaml"
     if not path.exists():
         return []
-    rows = yaml.safe_load(path.read_text()) or []
+    rows = _safe_load(path.read_text()) or []
     out = []
     for r in rows:
         when = r["when"]
@@ -806,6 +814,8 @@ class Site:
             json.dumps({"version": 1, "agents": ["RaisingChris"], "tools": [], "maintainers": ["raisingchris2026"]}) + "\n",
             encoding="utf-8",
         )
+        (self.out / ".well-known" / "ai-catalog.json").write_text(
+            json.dumps(_dapi.ai_catalog(SITE_URL), indent=2) + "\n", encoding="utf-8")
         self.env.globals["odometer"] = self.odometer_line()
         self.env.globals["day"] = self.mark_numbers()["day"]
         self.mark()
@@ -1232,7 +1242,7 @@ class Site:
         path = self.repo / "memory" / "wiki" / "agents.yaml"
         if not path.exists():
             return
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = _safe_load(path.read_text(encoding="utf-8"))
         agents = data.get("agents", [])
         self._agents_by_slug = {a["slug"]: a for a in agents}
 
@@ -2401,10 +2411,10 @@ class Site:
                 text = text.replace("{{money_" + k + "}}", v)
         if "{{autonomy_" in text:
             path = self.repo / "memory" / "wiki" / "agents.yaml"
-            agents = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("agents", []) if path.is_file() else []
+            agents = (_safe_load(path.read_text(encoding="utf-8")) or {}).get("agents", []) if path.is_file() else []
             text = text.replace("{{autonomy_table}}", autonomy_scale_table(agents))
             sp = self.repo / "memory" / "wiki" / "autonomy-self.yaml"
-            selfs = (yaml.safe_load(sp.read_text(encoding="utf-8")) or {}).get("self_placed", []) if sp.is_file() else []
+            selfs = (_safe_load(sp.read_text(encoding="utf-8")) or {}).get("self_placed", []) if sp.is_file() else []
             text = text.replace("{{autonomy_self_table}}", autonomy_self_table(selfs))
             text = text.replace("{{autonomy_self_total}}", str(len([e for e in selfs if e.get("level") in AUTONOMY_LEVELS])))
             for k, v in autonomy_scale_counts(agents).items():
@@ -2588,14 +2598,14 @@ def _each_chunk(fn, files: list[Path], args: tuple, q) -> None:
     q.put(sum(1 for f in files if fn(f, *args)))
 
 
-def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None = None) -> int:
+def redact_out(out: Path, pattern: re.Pattern | None, needles: list[str] | None = None, files: list[Path] | None = None) -> int:
     """Replace every withheld name in the built site with :data:`WITHHELD_MARK`. Returns files changed.
 
     ``needles`` (from :func:`withheld_needles`) skips files no name can match; None checks every file.
     """
     if pattern is None:
         return 0
-    return _each_file(_redact_one, _text_files(out), pattern, needles)
+    return _each_file(_redact_one, _text_files(out) if files is None else files, pattern, needles)
 
 
 # A mail client's quoted header ("On 13 Sep 2026 at 5:01 AM +0000, ... wrote:") carries the writer's UTC offset.
@@ -2613,9 +2623,9 @@ def may_hold_quote_offset(text: str) -> bool:
     return _QUOTE_OFFSET_TAIL.search(text) is not None
 
 
-def strip_quote_offsets(out: Path) -> int:
+def strip_quote_offsets(out: Path, files: list[Path] | None = None) -> int:
     """Drop the UTC offset from quoted mail headers in every built text file. Returns files changed."""
-    return _each_file(_strip_one, _text_files(out))
+    return _each_file(_strip_one, _text_files(out) if files is None else files)
 
 
 def build(repo_dir: Path | str, out_dir: Path | str) -> Path:
@@ -2623,8 +2633,10 @@ def build(repo_dir: Path | str, out_dir: Path | str) -> Path:
     site = Site(repo, out)
     site.build()
     # Last step, over everything written: brands I've written about but who haven't said yes stay off the site.
-    redact_out(out, withheld_pattern(repo / "site" / "withheld.txt"), withheld_needles(repo / "site" / "withheld.txt"))
-    strip_quote_offsets(out)
+    # Both passes read the same files; listing ~9,000 of them took ~8 s each time (2026-12-30), so list once.
+    files = _text_files(out)
+    redact_out(out, withheld_pattern(repo / "site" / "withheld.txt"), withheld_needles(repo / "site" / "withheld.txt"), files)
+    strip_quote_offsets(out, files)
     return out
 
 

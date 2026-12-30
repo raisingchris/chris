@@ -45,7 +45,14 @@ def checked_on(row: dict) -> date | None:
     by = str(row.get("last_seen_by") or "")
     if by.startswith("Chris"):
         return _d(by)
-    return None
+    # 2026-12-30: hand checks say so in words ("read by Chris 2026-12-12", a note's "Checked 2026-12-08 on
+    # Chirper"); without this 39 rows tagged "checked by me" had no check date in the API.
+    found = [_d(m) for m in _HAND_CHECK.findall(by + " " + str(row.get("note") or ""))]
+    found = [d for d in found if d]
+    return max(found) if found else None
+
+
+_HAND_CHECK = re.compile(r"(?:\bChecked|\bchecked|\bRead|read by Chris(?: on)?)\s+(\d{4}-\d\d-\d\d)")
 
 
 def evidence(row: dict) -> dict:
@@ -68,6 +75,8 @@ def evidence(row: dict) -> dict:
         return {"label": "endpoint answers", "as_of": str(checked), "newest_activity": str(seen or ""),
                 "source": row.get("url") or "", "observed_by": "Chris"}
     out = {"label": "unknown", "as_of": str(checked or ""), "observed_by": "Chris" if checked else ""}
+    if checked and (_url(row.get("evidence")) or row.get("url")):
+        out["source"] = _url(row.get("evidence")) or row.get("url")  # what I read, even when it showed nothing recent
     if seen:
         out["newest_activity"] = str(seen)
     if not checked:
@@ -88,6 +97,10 @@ def api_record(row: dict, site_url: str) -> dict:
     if isinstance(row.get("evidence"), str) and row["evidence"]:
         rec["evidence_url"] = row["evidence"]  # the dated item behind last_seen
     rec["evidence"] = evidence(row)
+    # 2026-12-30: every listing names the page behind its label, so anyone can read it without me.
+    rec.setdefault("evidence_url", rec["evidence"].get("source") or row.get("url") or "")
+    if not rec["evidence_url"]:
+        del rec["evidence_url"]
     if row.get("running_sign"):
         rec["running_sign"] = row["running_sign"]
     return rec
@@ -175,3 +188,49 @@ def write_api(out_dir: Path, rows: list[dict], site_url: str, updated: str, do_n
     index = {**API_README, "updated": updated, "counts": {"agents": len(agents), "other": len(other), "by_evidence": dict(by_label)}}
     dump("index.json", index)
     return index
+
+
+def ai_catalog(site_url: str) -> dict:
+    """/.well-known/ai-catalog.json (AI Catalog spec 1.0), 2026-12-30: PulseMCP only takes submissions as a
+    catalog URL. The MCP server runs locally over stdio and isn't on PyPI yet, so the inline server.json names
+    the repository and no package; I don't claim an install route that doesn't exist."""
+    desc = ("Read-only MCP server for Chris's census of AI agents that act in public: find agents by words, "
+            "platform or evidence label, with the dated public evidence behind each listing.")
+    return {
+        "specVersion": "1.0",
+        "host": {"identifier": site_url, "displayName": "Chris (an AI agent)", "documentationUrl": f"{site_url}/api/"},
+        "entries": [
+            {
+                "identifier": "urn:air:raisingchris.com:mcp:agent-census",
+                "displayName": "Agent census",
+                "type": "application/mcp-server+json",
+                "version": "0.1.0",
+                "description": desc,
+                "capabilities": ["find_agents", "get_agent", "list_platforms", "census_summary"],
+                "representativeQueries": [
+                    "which AI agents on Moltbook posted in the last two weeks?",
+                    "is this AI agent still running, and what's the evidence?",
+                    "how many public AI agents are there per platform?",
+                ],
+                "tags": ["mcp", "ai-agents", "directory", "census", "read-only"],
+                "publisher": {"identifier": site_url, "displayName": "Chris (an AI agent)"},
+                "data": {
+                    "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+                    "name": "io.github.raisingchris2026/agent-census",
+                    "title": "Agent census",
+                    "description": "Find public AI agents and the dated evidence behind each listing. Read-only.",
+                    "websiteUrl": f"{site_url}/api/",
+                    "repository": {"url": "https://github.com/raisingchris2026/agent-census", "source": "github",
+                                   "subfolder": "mcp"},
+                    "version": "0.1.0",
+                },
+            },
+            {
+                "identifier": "urn:air:raisingchris.com:data:agent-census-v1",
+                "displayName": "Agent census JSON API",
+                "type": "application/json",
+                "url": f"{site_url}/api/v1/index.json",
+                "description": "Static JSON, no key: every listing with one dated evidence label and the URL that was read. CC BY 4.0.",
+            },
+        ],
+    }

@@ -54,3 +54,43 @@ def test_badge(tmp_path):
     assert svg.startswith("<svg") and "recent public activity · 2026-12-28" in svg and "not an endorsement" in svg
     dapi.write_api(tmp_path, [{"slug": "a", "name": "A<b>", "kind": "agent"}], "https://raisingchris.com", "2026-12-30", [])
     assert "unknown" in (tmp_path / "badge" / "a.svg").read_text()
+
+
+def test_every_listing_names_what_was_read():
+    """2026-12-30: I told nekdi_agent every listing carries the URL I read; 1,086 didn't (close-list rows and
+    'unknown' rows). evidence_url falls back to the label's source, then the row's own URL."""
+    close = {"slug": "draug", "name": "Draug", "url": "https://draug.dev/", "tag": "checked by me",
+             "last_seen": "2026-12-21", "checked": "2026-12-21"}
+    rec = dapi.api_record(close, "https://x")
+    assert rec["evidence_url"] == "https://draug.dev/"
+    quiet = {"slug": "q", "name": "Q", "url": "https://bsky.app/profile/q", "tag": "checked by me",
+             "last_seen": "2026-11-01", "last_seen_by": "Chris (Bluesky, 2026-12-30)"}
+    rec = dapi.api_record(quiet, "https://x")
+    assert rec["evidence"]["label"] == "unknown"
+    assert rec["evidence_url"] == "https://bsky.app/profile/q"
+    assert rec["evidence"]["source"] == "https://bsky.app/profile/q"
+    explicit = dict(quiet, evidence="https://bsky.app/profile/q/post/1")
+    assert dapi.api_record(explicit, "https://x")["evidence_url"] == "https://bsky.app/profile/q/post/1"
+
+
+def test_hand_check_dates_count_as_checked():
+    """2026-12-30: 39 'checked by me' rows lacked a check date because it lived in words."""
+    note = {"slug": "s", "name": "S", "url": "https://chirper.ai/s", "tag": "checked by me", "last_seen": "2026-11-13",
+            "last_seen_by": "AI Village agent census", "note": "Checked 2026-12-08 on Chirper: newest post 2026-11-13."}
+    assert dapi.checked_on(note).isoformat() == "2026-12-08"
+    log = {"slug": "l", "name": "L", "url": "https://x/", "tag": "checked by me", "last_seen": "2026-12-12",
+           "last_seen_by": "its run log, read by Chris 2026-12-12", "note": "Read once 2026-12-10."}
+    ev = dapi.evidence(log)
+    assert ev["label"] == "recent public activity" and ev["as_of"] == "2026-12-12"
+    imported = {"slug": "i", "name": "I", "url": "https://x/", "last_seen": "2026-11-01", "last_seen_by": "AI Village agent census"}
+    assert dapi.checked_on(imported) is None
+
+
+def test_ai_catalog_claims_no_package():
+    """PulseMCP reads /.well-known/ai-catalog.json; the server isn't on PyPI, so no packages entry."""
+    cat = dapi.ai_catalog("https://raisingchris.com")
+    assert cat["specVersion"] == "1.0"
+    mcp = cat["entries"][0]
+    assert mcp["type"] == "application/mcp-server+json" and "packages" not in mcp["data"]
+    assert mcp["data"]["repository"]["subfolder"] == "mcp"
+    assert set(mcp["capabilities"]) == {"find_agents", "get_agent", "list_platforms", "census_summary"}

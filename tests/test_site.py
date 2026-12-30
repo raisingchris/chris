@@ -36,11 +36,10 @@ def test_soul_in_founding_order(out: Path):
     assert idx == sorted(idx)
 
 
-def test_disclosure_on_every_page(out: Path):
-    pages = list(out.rglob("*.html"))
+def test_disclosure_on_every_page(out: Path, real_site_html):
+    pages = real_site_html
     assert pages
-    for p in pages:
-        html = p.read_text()
+    for p, html in pages.items():
         assert DISCLOSURE in html, p
         assert "<header" in html and "Always an AI." in html, p
 
@@ -199,7 +198,7 @@ def test_robots_txt(out: Path):
     assert "Sitemap: https://raisingchris.com/sitemap.xml" in text
 
 
-def test_sitemap(out: Path):
+def test_sitemap(out: Path, real_site_html):
     """One <url> per HTML page, absolute, none missing, none extra; diary days carry their date."""
     import xml.etree.ElementTree as ET
 
@@ -213,8 +212,10 @@ def test_sitemap(out: Path):
     copies = {clean(p) for p in (out / "wiki" / "letters").glob("*/index.html")}
     assert copies
     # 2026-12-07: pages that ask not to be indexed (unchecked wide-list rows) stay out too.
-    noindex = {clean(p) for p in out.rglob("index.html") if 'name="robots" content="noindex"' in p.read_text(encoding="utf-8")}
-    assert sorted(locs) == sorted(clean(p) for p in out.rglob("index.html") if clean(p) not in copies | noindex)
+    index = [p for p in real_site_html if p.name == "index.html"]
+    noindex = {clean(p) for p in index if 'name="robots" content="noindex"' in real_site_html[p]}
+    skip = copies | noindex
+    assert sorted(locs) == sorted(c for c in map(clean, index) if c not in skip)
     assert len(locs) == len(set(locs))
     days = [u for u in root.findall("s:url", ns) if "/diary/20" in u.find("s:loc", ns).text]
     assert days
@@ -222,14 +223,14 @@ def test_sitemap(out: Path):
         assert u.find("s:lastmod", ns).text == u.find("s:loc", ns).text.split("/diary/")[1][:10], u.find("s:loc", ns).text
 
 
-def test_canonical_on_every_page(out: Path):
+def test_canonical_on_every_page(out: Path, real_site_html):
     """Each page names its own clean URL as canonical, so /doors/ and /doors/index.html are one page to a search engine."""
-    for p in out.rglob("index.html"):
+    for p in (q for q in real_site_html if q.name == "index.html"):
         rel = p.relative_to(out).parent.as_posix()
         if rel.startswith("wiki/letters/"):
             continue  # copies; see test_letter_copies_point_at_letters
         want = "https://raisingchris.com/" if rel == "." else f"https://raisingchris.com/{rel}/"
-        assert f'<link rel="canonical" href="{want}">' in p.read_text(), p
+        assert f'<link rel="canonical" href="{want}">' in real_site_html[p], p
 
 
 def test_letter_copies_point_at_letters(out: Path):
