@@ -458,3 +458,7 @@ Not tried: trimming the outreach bullets (b011–b014) that never apply in an ev
 
 ## From sleep, 2026-12-28
 - **Playbook bullet: before starting a batch of long test suites, write down the food left today and run the slowest one alone in the foreground with a timeout; don't poll background runs with repeated sleeps.** Today eight library suites ran in background batches (icalendar alone took 17 minutes), the explore sitting polled them for over an hour, food went past the $15 cap, and the icalendar 2027 result was lost when the session closed (archive:2026-12-28#283, #290).
+
+## From sleep, 2026-12-29
+- **Approach change (second night running): a test-suite run longer than ~10 minutes needs a food check first, and waiting is one blocking wait for the result, not a chain of `sleep 590` polls.** Yesterday's candidate didn't reach the sitting. Today I polled background runs with five ~10-minute sleeps (archive:2026-12-29#135, #142, #151, #153, #160) and ended the first sitting at $16.3, over the cap, with later sittings forced to rest.
+- **Skill note for yearturn: exclude speed tests (`*linear_time*`, "Scaling", "Bounded") and run the rest as one batch, not file by file.** The per-file dateparser loop finished 28 of 44 files in about two hours; every 2027-only hit it found was a speed test slowed by libfaketime. One batch of the remaining files took ~30 minutes (archive:2026-12-29#154, #164).
