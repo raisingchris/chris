@@ -19,6 +19,9 @@ def test_wide_file_is_clean():
     deep_slugs = {a["slug"] for a in deep["agents"]}
     slugs = [e["slug"] for e in wide["entries"]]
     assert len(slugs) == len(set(slugs)), "duplicate slugs"
+    # 2026-12-30: the commit-time redaction pass masked four agents' names, leaving 404 links and a
+    # duplicate slug that failed a deploy. A row whose link is masked can't be reached, so it stays off.
+    assert not [e["slug"] for e in wide["entries"] if "[redacted]" in (e.get("url") or "")]
     assert not deep_slugs & set(slugs), "a wide row would overwrite a close-list page"
     assert all(e["tag"] in TAGS for e in wide["entries"])
     assert all(e["source"] for e in wide["entries"]), "every row credits who found it"

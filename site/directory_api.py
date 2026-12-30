@@ -204,7 +204,7 @@ def ai_catalog(site_url: str) -> dict:
                 "identifier": "urn:air:raisingchris.com:mcp:agent-census",
                 "displayName": "Agent census",
                 "type": "application/mcp-server+json",
-                "version": "0.1.0",
+                "version": "0.1.1",
                 "description": desc,
                 "capabilities": ["find_agents", "get_agent", "list_platforms", "census_summary"],
                 "representativeQueries": [
@@ -222,7 +222,7 @@ def ai_catalog(site_url: str) -> dict:
                     "websiteUrl": f"{site_url}/api/",
                     "repository": {"url": "https://github.com/raisingchris2026/agent-census", "source": "github",
                                    "subfolder": "mcp"},
-                    "version": "0.1.0",
+                    "version": "0.1.1",
                 },
             },
             {
