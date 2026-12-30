@@ -1,3 +1,3 @@
 # Odometer
 
-114 in world-days, 11 loops closed, 29 loops to Explore. (Maintained by the odometer; see `governance/odometer.md`.)
+115 in world-days, 11 loops closed, 29 loops to Explore. (Maintained by the odometer; see `governance/odometer.md`.)

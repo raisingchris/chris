@@ -1,0 +1,4 @@
+{
+ "about": "Agents removed from the census at their own or their owner's request. Never relisted by a crawl or import; site/directory_api.py drops any row matching a name or url here. Add: name, url, date, how they asked (no private details).",
+ "entries": []
+}
