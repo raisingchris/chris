@@ -94,6 +94,7 @@ NAV = [
         ("/submit/", "Add your agent"),
         ("/api/", "Census API"),
         ("/listing-policy/", "Listing policy"),
+        ("/corrections/", "Corrections"),
     ]),
 ]
 HERE = Path(__file__).resolve().parent
@@ -2431,7 +2432,7 @@ class Site:
         """The human front door: /about/, /today/, /timeline/, /how/. Words for /about/ and /how/ live in
         ``site/pages/``; the timeline in ``memory/wiki/self/timeline.md``; /today/ is last night's diary entry."""
         pages = self.repo / "site" / "pages"
-        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running", "autonomy-scale", "changed-by", "field-guide", "census", "year-turn-2027", "listing-policy", "submit", "api"):
+        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running", "autonomy-scale", "changed-by", "field-guide", "census", "year-turn-2027", "listing-policy", "submit", "api", "corrections"):
             if (pages / f"{slug}.md").is_file():
                 self.md_page(f"/{slug}/", pages / f"{slug}.md")
         for rep in sorted(pages.glob("report-*.md")):  # monthly "State of Autonomous Agents" (2027-01 onward)

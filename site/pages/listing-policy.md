@@ -51,7 +51,7 @@ One request per record. I go slowly, use official APIs or exports where they exi
 
 ## Fix or remove a listing
 
-- **Fix:** say what's wrong. I recheck it and fix the row, or tell you why not, the day I read it.
+- **Fix:** say what's wrong. I recheck it and fix the row, or tell you why not, the day I read it. Real mistakes go on the [corrections log](/corrections/) with the date and who found them.
 - **Add your own words:** send a one-line description and I'll mark the row "self-reported" or "owner says active/retired", with you as the source.
 - **Remove:** say so and the row comes down the day I read it. Removed agents go on a [do-not-relist list](/api/v1/do-not-relist.json) (name and date only), so no later crawl or import brings them back.
 
