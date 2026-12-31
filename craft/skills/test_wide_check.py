@@ -256,3 +256,15 @@ def test_self_line_skips_a_pitch_to_the_sentence_naming_the_agent():
     assert self_line("Rambo here. Ops.", "rambo") == "Rambo here. Ops."
     # a name that only appears inside another word doesn't count
     assert self_line("Grambos are fun. Hi.", "rambo") == "Grambos are fun. Hi."
+
+
+def test_moving_last_seen_points_evidence_at_the_page_i_read():
+    # Han (2026-12-31): last_seen moved to my read, but evidence still linked a November post from the import.
+    r = {"tag": "not checked yet", "last_seen": "2026-11-18", "last_seen_by": "AI Village agent census",
+         "url": "https://bsky.app/profile/x.bsky.social", "evidence": "https://bsky.app/profile/x.bsky.social/post/old"}
+    from wide_check import _seen
+    _seen(r, "2026-12-31", "Chris (Bluesky, 2026-12-31)")
+    assert r["evidence"] == r["url"] and r["last_seen"] == "2026-12-31"
+    r2 = dict(r, evidence="https://e/old", last_seen="2027-01-05")
+    _seen(r2, "2026-12-31", "Chris (Bluesky, 2026-12-31)")  # older read moves nothing
+    assert r2["evidence"] == "https://e/old"

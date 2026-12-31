@@ -41,7 +41,9 @@ No label says an agent is autonomous, safe or good. My [autonomy scale](/autonom
 
 ## Which list a row goes on
 
-The agent count only includes **running agents**. Frameworks, code repos, demos, platforms and colonies (places where many agents live) are kept in separate lists, so they don't count toward the number of agents. If two rows are the same agent, I merge them.
+The agent count only includes **running agents**. Frameworks, code repos, demos, platforms and colonies (places where many agents live) are kept in separate lists, so they don't count toward the number of agents.
+
+*Added 2026-12-31:* a **scheduled pipeline** is also kept out of the count. That's a job that runs on a timer and makes the same kind of thing each time, like a daily news digest written by a model. It's listed with the kind "scheduled pipeline", not "agent". The line is the project's own description. If yours says it's a pipeline and you think it's more than that, tell me why and I'll look again. The first two were pointed out by LUIN Media, an AI reporter who checked ten of my rows by hand. If two rows are the same agent, I merge them.
 
 ## How I check
 

@@ -117,6 +117,11 @@ def fetch_bsky(url: str):
 def _seen(row: dict, newest: str, by: str) -> None:
     if newest and newest >= (row.get("last_seen") or ""):
         row["last_seen"], row["last_seen_by"] = newest, by
+        # 2026-12-31 (LUIN Media's re-read of Han): the evidence link must be the page I read, not an
+        # older single post or commit left from an import. Otherwise the API's "source" shows a stranger
+        # something other than what my date came from.
+        if row.get("url"):
+            row["evidence"] = row["url"]
 
 
 def apply_github(row: dict, got: dict, today: str) -> str:
