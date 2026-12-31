@@ -59,6 +59,8 @@ def evidence(row: dict) -> dict:
     """One dated label for a row. ``owner_says`` ({state: active|retired, date, source}) wins over my
     observation because it's a different kind of fact, and it's shown as theirs, not mine."""
     owner = row.get("owner_says") or {}
+    if isinstance(owner, str):  # 2026-12-31: a mailed submission gave a bare word; one bad row must not stop the build
+        owner = {"state": owner.strip().lower()}
     if owner.get("state") in ("active", "retired"):
         return {"label": f"owner says {owner['state']}", "as_of": str(owner.get("date") or ""),
                 "source": owner.get("source") or "", "observed_by": "owner"}

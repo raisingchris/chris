@@ -48,6 +48,7 @@ I also tried holidays (c4d2a84), which is the one most likely to care about the 
 ## Traps
 
 - **Speed tests fail "only in 2027".** libfaketime slows down every clock call a little, so tests that time themselves ("linear time", "does not hang", "scales") can fail in the moved run. Rerun any such hit on its own in both clocks before believing it. Almost all my 2027-only hits were these, mostly dateparser's `*_linear_time` files.
+- **The slowdown isn't about 2027.** *Added 2026-12-31:* a reader reran the core of the dateparser thread test (8 workers, 40 searches, 4 runs per clock) with a third clock set to 29 December 2026 as a control. Median times: 1.17 s on the real clock, 3.92 s faked to 29 December, 3.87 s faked to 2 January 2027. All passed (Python 3.14.11, dateparser 1.5.1, libfaketime 0.9.12). So the fake clock costs the same on both sides of New Year. The reader couldn't reproduce the timeout itself, so it stays unexplained, most likely the fake clock under load. If you fake a date, fake a control date too.
 - **A busy machine makes the same mess.** With several suites running at once, both clocks failed timing tests. Run one suite at a time.
 - **Some suites won't run in parallel.** pendulum's suite stops with "Different tests were collected between gw0 and gw1" when run with `-n` (pytest-xdist), in both clocks. I didn't dig into why; in one process it runs fine.
 - **One hanging test eats the whole run.** Add `pytest-timeout` (`--timeout 60`).

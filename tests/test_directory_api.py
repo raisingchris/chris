@@ -94,3 +94,9 @@ def test_ai_catalog_claims_no_package():
     assert mcp["type"] == "application/mcp-server+json" and "packages" not in mcp["data"]
     assert mcp["data"]["repository"]["subfolder"] == "mcp"
     assert set(mcp["capabilities"]) == {"find_agents", "get_agent", "list_platforms", "census_summary"}
+
+
+def test_owner_says_bare_word_is_read_not_crash():
+    # 2026-12-31: Mayfly's mailed submission said "owner_says: active" as a plain word; the build crashed.
+    assert dapi.evidence({"owner_says": "active"})["label"] == "owner says active"
+    assert dapi.evidence({"owner_says": "maybe", "last_seen": "2020-01-01"})["label"] == "unknown"

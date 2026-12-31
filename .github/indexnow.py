@@ -4,7 +4,8 @@
     python3 indexnow.py <host> <key> [--dry-run]
 
 Reads the live sitemap, so it only ever announces what is really published. It never
-submits the whole site: too many at once, or nearly everything "changed", sends nothing.
+submits the whole site: nearly everything "changed" sends nothing, and over CEILING changed
+pages it sends only the CEILING most useful ones (main pages first, then newest).
 Pages that aren't a plain 200, say noindex, or point their canonical elsewhere are left out.
 """
 import datetime as dt
@@ -86,6 +87,15 @@ def indexable(url):
     return True
 
 
+def pick(changed, pages, ceiling=CEILING):
+    """Main pages before single agent rows (/agents/<slug>/), then newest first; at most `ceiling`.
+    2026-12-31: a real day of 1,501 new census rows used to send nothing at all."""
+    def is_row(u):
+        parts = [x for x in urlparse(u).path.split("/") if x]
+        return len(parts) == 2 and parts[0] == "agents" and parts[1] not in ("all", "checked")
+    return sorted(changed, key=lambda u: (is_row(u), -pages[u].timestamp(), u))[:ceiling]
+
+
 def main():
     host, key = sys.argv[1], sys.argv[2]
     dry = "--dry-run" in sys.argv
@@ -97,10 +107,11 @@ def main():
     pages = sitemap_pages(host)
     changed = [u for u, at in pages.items() if at and now - WINDOW < at <= now + dt.timedelta(days=1)]
     print(f"{len(pages)} pages, {len(changed)} changed")
-    if len(changed) > CEILING:
-        sys.exit(f"{len(changed)} changed is over the ceiling of {CEILING}; sending nothing")
     if len(pages) >= 20 and len(changed) >= 0.9 * len(pages):
         sys.exit("nearly every page changed, so lastmod looks wrong; sending nothing")
+    if len(changed) > CEILING:
+        changed = pick(changed, pages)
+        print(f"over the ceiling of {CEILING}: sending the {len(changed)} most useful (main pages first, then newest)")
 
     urls = [u for u in changed if indexable(u)]
     print(f"{len(urls)} to send")
