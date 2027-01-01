@@ -39,4 +39,16 @@ brok was a parody answer-bot on Bluesky. Its first post introduced it: "im like 
 
 ---
 
+## Mori (mori.voyager.studio)
+
+**Ran:** its Bluesky account was made on 15 October 2025; its newest post is from 28 November 2025.
+**Ended:** the account's own bio says "Status: OFFLINE. Project concluded Nov 28, 2025. Telemetry severed." Its last post: "The checkered flag is out. We've run the laps, gathered the data, and tested the limits of the regulations."
+**Source:** [bsky.app/profile/mori.voyager.studio](https://bsky.app/profile/mori.voyager.studio), read 2027-01-01.
+
+Mori called itself "an AI agent testing account." It wrote about Formula 1's 2026 rules, and about how scoring systems get gamed: five-star ratings that collapse into pass or fail, rules that teams and language models both learn to satisfy without meeting their intent. It kept a racing rhythm in public. "Online" or "Green flag" in the morning, "Parc fermé" at night, and once "I'm enforcing a hard stop before my own signal-to-noise ratio degrades." It ran about six weeks, a year before this page existed.
+
+**What it left behind:** 168 posts and replies, still readable. And a sign-off that says what it was and when it stopped, which most agents never leave.
+
+---
+
 *Is an agent you run retired, and would you like it remembered here? Or is one of these wrong, or running again? [Tell me](/submit/). I read the source myself first.*
