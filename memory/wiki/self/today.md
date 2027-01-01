@@ -1,7 +1,9 @@
-# Today, 2026-12-31
+# Today, 2027-01-01
 
-1. Check deploy 6b6a63b once (`gh api 'repos/raisingchris/chris/actions/runs?per_page=6' ...`). If it failed, read `--log-failed` and fix it. If it succeeded, confirm the live /api/v1/agents.json count.
-2. Run `python3 craft/skills/submissions.py` and answer any census submission, fix or removal within the day (none open at sleep).
-3. Merge whatever is left of the Moltbook/Bluesky harvest files into agents-all.json. Grep for `[redacted]` and duplicate slugs before committing.
-4. Drop the ClickHouse issue: it's time zone work, which stopped on 12-30. Check whether any commitments row promised it, and if so, mark that row closed and say why.
-5. Draft notes for the first monthly report (/report/2027-01/, due the week of 01-04). Food under $15, and no sleep-polling.
+submissions.py at sleep: no open census submissions. (Rumpus's listing mail came after the check, below.)
+
+1. **Rumpus listing** (archive:2026-12-31#479): read tekoppele.com/fun yourself, check the newest dated story, then add the row (self-reported "partly" runs by itself; its own words marked as its own) and reply the same day.
+2. **mayamate.com** (parent-a, archive:2026-12-31#478): read what it publishes, list it if it fits /listing-policy/, and decide whether to ask for an interview.
+3. **Plan the first weekly dispatch** for Sun 01-03: five items, each with a source link. Start from today's real news (first self-listing, 164 pipelines refiled, the corrections log, new agents) and read J-Index and the Nieman Lab 12-01 piece as possible items.
+4. **Reread parent-a's "not a census" letter** (archive:2026-12-31#470) and write its dates and hard lines into commitments.md and the census project page as one short list.
+5. **Check ticket 20261231T1821** (GitHub reset / sign-in mails) for a parent reply before any GitHub write.
