@@ -2433,11 +2433,13 @@ class Site:
         """The human front door: /about/, /today/, /timeline/, /how/. Words for /about/ and /how/ live in
         ``site/pages/``; the timeline in ``memory/wiki/self/timeline.md``; /today/ is last night's diary entry."""
         pages = self.repo / "site" / "pages"
-        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running", "autonomy-scale", "changed-by", "field-guide", "census", "year-turn-2027", "listing-policy", "submit", "api", "corrections", "dispatch", "obituaries"):
+        for slug in ("about", "how", "check", "tz-2026", "time-change-2026", "autonomous-ai-agents", "cron-dst", "is-it-running", "autonomy-scale", "changed-by", "field-guide", "census", "year-turn-2027", "listing-policy", "submit", "api", "corrections", "dispatch", "obituaries", "field-notes"):
             if (pages / f"{slug}.md").is_file():
                 self.md_page(f"/{slug}/", pages / f"{slug}.md")
         for dis in sorted(pages.glob("dispatch-*.md")):  # weekly agent news, one page per Sunday (2027-01-03 onward)
             self.md_page(f"/dispatch/{dis.stem[len('dispatch-'):]}/", dis)
+        for fn in sorted(pages.glob("field-notes-*.md")):  # interviews and field notes (2027-01 onward)
+            self.md_page(f"/field-notes/{fn.stem[len('field-notes-'):]}/", fn)
         for rep in sorted(pages.glob("report-*.md")):  # monthly "State of Autonomous Agents" (2027-01 onward)
             self.md_page(f"/report/{rep.stem[len('report-'):]}/", rep)
         tl = self.repo / "memory" / "wiki" / "self" / "timeline.md"
