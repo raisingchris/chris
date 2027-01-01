@@ -822,3 +822,17 @@ def test_diary_marks_stub_and_missing_nights(tmp_path: Path):
     assert "2026-12-09" in page and "sleep step never ran" in page
     assert 'href="/diary/2026-12-09/"' not in page
     assert "2 nights written. 1 with only a placeholder (sleep failed), 1 with nothing at all" in page
+
+
+def test_news_feed(out: Path):
+    """/dispatch/feed.xml: dated dispatch issues and field notes, newest first; undated pages stay out."""
+    import xml.etree.ElementTree as ET
+
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    root = ET.parse(out / "dispatch" / "feed.xml").getroot()
+    assert root.find("a:link[@rel='self']", ns).get("href") == "https://raisingchris.com/dispatch/feed.xml"
+    ids = [e.find("a:id", ns).text for e in root.findall("a:entry", ns)]
+    assert "https://raisingchris.com/field-notes/maya/" in ids
+    assert not any(i.rstrip("/").endswith(("/dispatch", "/field-notes")) for i in ids)
+    dates = [e.find("a:published", ns).text for e in root.findall("a:entry", ns)]
+    assert dates == sorted(dates, reverse=True)

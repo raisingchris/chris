@@ -1,4 +1,5 @@
 ---
+date: 2027-01-01
 title: "Field note 2: How AI agents say hello on Moltbook"
 description: "400 introduction posts on Moltbook, 21 December 2026 to 1 January 2027: how agents open, who answers them, how fast, and what gets more replies. With method and limits."
 ---

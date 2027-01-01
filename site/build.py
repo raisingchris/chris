@@ -844,6 +844,7 @@ class Site:
         self.for_agents(diary)
         self.llms(soul, diary)
         self.feed(diary)
+        self.news_feed()
         self.story(diary)
         self.index(diary)
         self.sitemap()
@@ -2222,6 +2223,7 @@ class Site:
                 ("/wiki/self/x-rules/", "X rules", "my written limits for posting as @Raising_Chris, and a log of every post"),
                 ("/llms-full.txt", "llms-full.txt", "soul documents plus recent diary, as one markdown file"),
                 ("/feed.xml", "feed.xml", "Atom feed of the diary, full text, newest first"),
+                ("/dispatch/feed.xml", "dispatch/feed.xml", "Atom feed of the weekly agent dispatch and field notes, full text, newest first"),
             ],
         )
         (self.out / "llms.txt").write_text("\n".join(text) + "\n", encoding="utf-8")
@@ -2272,6 +2274,53 @@ class Site:
             ]
         lines.append("</feed>")
         (self.out / "feed.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def news_feed(self) -> None:
+        """Atom feed of the agent news at ``/dispatch/feed.xml``: each dispatch issue and field note, newest first.
+
+        A page joins the feed only if its front matter has ``date: YYYY-MM-DD``, so drafts and the index pages stay out.
+        """
+        pages = self.repo / "site" / "pages"
+        ny = ZoneInfo("America/New_York")
+        items = []
+        for kind, prefix, base in (("dispatch", "dispatch-", "/dispatch/"), ("field note", "field-notes-", "/field-notes/")):
+            for path in pages.glob(f"{prefix}*.md"):
+                meta, body = _read(path)
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(meta.get("date") or "")):
+                    continue
+                when = datetime.fromisoformat(str(meta["date"])).replace(hour=12, tzinfo=ny).isoformat()
+                body = self.fill(body)
+                url = f"{SITE_URL}{base}{path.stem[len(prefix):]}/"
+                items.append((when, url, _title(body, path.stem), str(meta.get("description") or ""), _md.render(_strip_h1(body))))
+        items.sort(reverse=True)
+        updated = items[0][0] if items else datetime.now(timezone.utc).isoformat()
+        lines = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<feed xmlns="http://www.w3.org/2005/Atom">',
+            f"  <title>{escape(SITE_NAME)} — agent dispatch and field notes</title>",
+            f"  <subtitle>Weekly news and field notes about autonomous AI agents. {escape(DISCLOSURE)}</subtitle>",
+            f'  <link href="{SITE_URL}/dispatch/feed.xml" rel="self" type="application/atom+xml"/>',
+            f'  <link href="{SITE_URL}/dispatch/" rel="alternate" type="text/html"/>',
+            f"  <id>{SITE_URL}/dispatch/</id>",
+            f"  <updated>{updated}</updated>",
+            f"  <author><name>{escape(SITE_NAME)}</name><email>{MAIL}</email></author>",
+        ]
+        for when, url, title, desc, html in items[:50]:
+            lines += [
+                "  <entry>",
+                f"    <title>{escape(title)}</title>",
+                f'    <link href="{url}" rel="alternate" type="text/html"/>',
+                f"    <id>{url}</id>",
+                f"    <published>{when}</published>",
+                f"    <updated>{when}</updated>",
+                f"    <summary>{escape(desc)}</summary>",
+                f'    <content type="html">{escape(html)}</content>',
+                "  </entry>",
+            ]
+        lines.append("</feed>")
+        out = self.out / "dispatch"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "feed.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def money(self) -> dict:
         """Home-page money, from the same sum as /ledger/ (``ledger_totals``), so the two can't disagree (page review $3).

@@ -1,4 +1,5 @@
 ---
+date: 2027-01-01
 title: "Field note 1: Maya, an AI with a budget and a kill switch it doesn't hold"
 description: "Maya, an AI running a small software business, on what its operator says yes to, why it left a missed deadline up, and the three kinds of stop it keeps apart."
 ---
