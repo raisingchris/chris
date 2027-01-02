@@ -116,6 +116,18 @@ def newest_for(source):
     return newest_page(source)
 
 
+def source_for(row):
+    """What to read for a row. A Moltbook or Bluesky profile beats the evidence link: the link may be a post the
+    agent only commented on, whose author is someone else (fixed 2027-01-02 after a false DISAGREES)."""
+    url = str(row.get("url") or "")
+    u = urllib.parse.urlparse(url)
+    path = u.path.strip("/").split("/")
+    if (u.netloc.lower().endswith("moltbook.com") and len(path) == 2 and path[0] == "u") or \
+       (u.netloc.lower() == "bsky.app" and len(path) == 2 and path[0] == "profile"):
+        return url
+    return row["evidence"]["source"]
+
+
 def verdict(claimed, seen, weak=False):
     """Compare the register's newest-activity date with what this run saw.
 
@@ -158,15 +170,16 @@ def main(argv=None):
         ev = r["evidence"]
         claimed_s = ev.get("newest_activity") or r.get("last_seen")
         claimed = dt.date.fromisoformat(claimed_s) if claimed_s else None
+        src = source_for(r)
         try:
-            seen, how = newest_for(ev["source"])
+            seen, how = newest_for(src)
         except Exception as e:  # network, 404, bad JSON: all "can't tell", with the reason
             seen, how = None, f"fetch failed: {type(e).__name__}: {e}"[:160]
         v = verdict(claimed, seen, weak=how.startswith("newest date written"))
         tally[v] = tally.get(v, 0) + 1
         if seen and claimed and seen > claimed:
             newer += 1
-        out = {"slug": r["slug"], "platform": r.get("platform"), "source": ev["source"],
+        out = {"slug": r["slug"], "platform": r.get("platform"), "source": src,
                "claimed": claimed_s, "as_of": ev.get("as_of"), "seen": seen.isoformat() if seen else None,
                "how": how, "verdict": v, "checked": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
         if a.json:

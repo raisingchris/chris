@@ -81,7 +81,10 @@ def evidence(row: dict) -> dict:
         out["source"] = _url(row.get("evidence")) or row.get("url")  # what I read, even when it showed nothing recent
     if seen:
         out["newest_activity"] = str(seen)
-    if not checked:
+    if row.get("gap_why"):
+        # 2027-01-02: a gap I can't close (no link by the agent's request; a site that needs a login) says why.
+        out["why"] = row["gap_why"]
+    elif not checked:
         out["why"] = "not checked by me yet"
     elif not seen:
         out["why"] = "my check found no date I could read"

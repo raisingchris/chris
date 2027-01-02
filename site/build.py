@@ -1447,16 +1447,18 @@ class Site:
                 "last_seen_by": "Chris" if seen else "", "source": "Chris (read closely)",
                 "page": f"{SITE_URL}/agents/{a['slug']}/", "note": a["line"], "answered": a.get("answered"),
                 "checked": str(sig.get("checked") or "")[:10], "owner_says": a.get("owner_says"),
+                "gap_why": a.get("gap_why") or "",
             })
         for c in data.get("checked", []):
             rows.append({
                 "name": c["name"], "slug": "", "kind": "agent", "tag": "checked by me", "platform": "",
                 "url": c.get("url") or "", "last_seen": "", "last_seen_by": "", "source": "Chris (checked, left off the close list)",
                 "page": f"{SITE_URL}/agents/checked/", "note": f"Checked {c['checked']}, not on the close list: {c['why']}",
+                "gap_why": "" if c.get("url") else "I checked it and left it off the list (reason in the note), and saved no link.",
             })
         for e in wide.get("entries", []):
             rows.append({**{k: e.get(k, "") for k in ("name", "slug", "kind", "tag", "platform", "url", "last_seen", "last_seen_by", "source", "note", "evidence", "added")},
-                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "answered": e.get("answered"), "who": e.get("who"), "owner_says": e.get("owner_says"), "checked": e.get("checked"), "endpoint_ok": e.get("endpoint_ok"), "page": f"{SITE_URL}/agents/{e['slug']}/"})
+                         "weeks": e.get("weeks"), "main_commit": e.get("main_commit"), "running_sign": e.get("running_sign"), "answered": e.get("answered"), "who": e.get("who"), "owner_says": e.get("owner_says"), "checked": e.get("checked"), "endpoint_ok": e.get("endpoint_ok"), "gap_why": e.get("gap_why") or "", "page": f"{SITE_URL}/agents/{e['slug']}/"})
         return rows, wide.get("sources", [])
 
     def _wide_count(self, agents: list[dict], data: dict) -> int:

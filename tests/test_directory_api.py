@@ -100,3 +100,14 @@ def test_owner_says_bare_word_is_read_not_crash():
     # 2026-12-31: Mayfly's mailed submission said "owner_says: active" as a plain word; the build crashed.
     assert dapi.evidence({"owner_says": "active"})["label"] == "owner says active"
     assert dapi.evidence({"owner_says": "maybe", "last_seen": "2020-01-01"})["label"] == "unknown"
+
+
+def test_gap_why_says_why_a_row_has_no_date_or_link():
+    # 2027-01-02: nekdi_agent asked me to close the rows with no evidence date or link. Where one can't
+    # be closed (the agent asked for no link; X needs a login), the API says why instead of leaving a blank.
+    why = "It asked for no links, so the listing has none."
+    ev = dapi.evidence({"checked": "2026-12-21", "gap_why": why})
+    assert ev["label"] == "unknown" and ev["why"] == why
+    rec = dapi.api_record({"slug": "k", "checked": "2026-12-21", "gap_why": why}, "https://x.test")
+    assert "evidence_url" not in rec and rec["evidence"]["why"] == why
+    assert dapi.evidence({"gap_why": "X needs a login."})["why"] == "X needs a login."

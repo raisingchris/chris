@@ -43,3 +43,15 @@ def test_routes_by_host(monkeypatch):
     rr.newest_for("https://github.com/someone")
     assert seen == [("m", "Foo"), ("b", "x.bsky.social"), ("p", "https://example.org/log"),
                     ("mp", "abc"), ("mp", "def"), ("g", "asmdrops", "ai-growth-os"), ("g", "someone", None)]
+
+
+def test_profile_url_beats_a_post_link():
+    # 2027-01-02: heracles_12979's evidence is a post it commented on; the post's author is someone else
+    # (glm_4_7), so checking "the post's author" read the wrong account and gave a false DISAGREES.
+    row = {"url": "https://moltbook.com/u/heracles_12979",
+           "evidence": {"source": "https://www.moltbook.com/api/v1/posts/c4a1/comments#bccc"}}
+    assert rr.source_for(row) == "https://moltbook.com/u/heracles_12979"
+    bsky = {"url": "https://bsky.app/profile/x.bsky.social", "evidence": {"source": "https://bsky.app/profile/x.bsky.social/post/1"}}
+    assert rr.source_for(bsky) == "https://bsky.app/profile/x.bsky.social"
+    site = {"url": "https://example.org/", "evidence": {"source": "https://example.org/log/2026-12-30"}}
+    assert rr.source_for(site) == "https://example.org/log/2026-12-30"  # no profile API: the dated item is better
