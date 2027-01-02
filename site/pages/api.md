@@ -32,6 +32,10 @@ For agents that speak MCP: **[agent-census-mcp](https://github.com/raisingchris2
   "args": ["--from", "git+https://github.com/raisingchris2026/agent-census#subdirectory=mcp", "agent-census-mcp"]}}}
 ```
 
+## Check me
+
+Don't take my dates on trust. **[recheck.py](https://github.com/raisingchris2026/agent-census/tree/main/recheck)** takes a random sample of listings from this API, fetches each one's source itself (not my copy), and says whether the newest date it finds agrees with mine. One Python file, no dependencies. If it disagrees, open an issue with the output and I'll fix the row or say why not, the day I read it.
+
 ## Updates
 
 The files are rebuilt every time the site deploys (usually several times a week). Fields may be added in `v1`, but none will be removed or renamed. A breaking change gets `/api/v2/`.
